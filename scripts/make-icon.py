@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Draws the SystemInfo app icon: the menu bar, the history and the live values in one view.
+"""Draws the SystemInfo app icon: a landscape of past and present values.
 
-The history line runs from the left into the live meters on the right, under a menu bar
-with SystemInfo's item in it. 32 px and 16 px use simplified drawings with fewer, thicker shapes.
+The hills are the history charts, and the sun above them is a gauge with the live value.
+32 px uses fewer hills and a thicker gauge; at 16 px the gauge is a plain sun.
 
 Writes scripts/assets/icon.svg, icon-small.svg and icon-tiny.svg, the PNGs in the asset catalog,
 and scripts/assets/icon-1024.png and SystemInfo.icns, which build-release.sh uses for the DMG.
 Needs: pip install playwright pillow && playwright install chromium
 """
 import io
+import math
 from pathlib import Path
 
 from PIL import Image
@@ -48,51 +49,59 @@ def curve(points):
     return path
 
 
+def arc(cx, cy, r, fraction):
+    """A gauge arc that starts at the lower left and covers `fraction` of 270 degrees."""
+    def point(degrees):
+        a = math.radians(degrees)
+        return f"{cx + r * math.cos(a):.1f} {cy + r * math.sin(a):.1f}"
+    sweep = 270 * fraction
+    return f"M{point(135)}A{r} {r} 0 {int(sweep > 180)} 1 {point(135 + sweep)}"
+
+
+BACK, MIDDLE, FRONT = "#E58A7B", "#8E4A78", "#3A2456"
+
+
 def icon(detail="full"):
     if detail == "full":
-        bar_height, line_width = 150, 40
-        history = [(90, 690), (185, 600), (280, 660), (380, 500), (478, 590), (570, 430)]
-        meters, meter_width = [(630, 400, "#FFD75E"), (716, 250, "#5CF0D0"), (802, 330, "#FF86A8")], 62
-        item = '''<rect x="560" y="138" width="270" height="74" rx="37" fill="#3A1FB8"/>
-    <circle cx="612" cy="175" r="15" fill="#FFF"/><rect x="646" y="162" width="136" height="26" rx="13" fill="#FFF"/>'''
+        cy, radius, width, sun = 440, 190, 58, 104
+        hills = [
+            (BACK, [(60, 640), (190, 570), (330, 690), (480, 610), (640, 720), (800, 560), (964, 640)]),
+            (MIDDLE, [(60, 760), (220, 700), (370, 790), (540, 690), (700, 800), (850, 710), (964, 750)]),
+            (FRONT, [(60, 850), (240, 880), (420, 800), (600, 880), (780, 810), (964, 870)]),
+        ]
     elif detail == "small":
-        bar_height, line_width = 156, 64
-        history = [(80, 700), (240, 560), (360, 650), (530, 440)]
-        meters, meter_width = [(612, 400, "#FFD75E"), (740, 260, "#5CF0D0")], 96
-        item = '<rect x="580" y="146" width="250" height="68" rx="34" fill="#3A1FB8"/>'
+        cy, radius, width, sun = 430, 210, 76, 104
+        hills = [
+            (BACK, [(60, 660), (230, 590), (500, 710), (780, 580), (964, 660)]),
+            (FRONT, [(60, 830), (320, 740), (620, 850), (964, 750)]),
+        ]
     else:
-        bar_height, line_width = 192, 100
-        history = [(80, 740), (290, 580), (500, 480)]
-        meters, meter_width = [(612, 400, "#FFD75E"), (740, 250, "#5CF0D0")], 128
-        item = ""
+        cy, radius, width, sun = 420, 0, 0, 200
+        hills = [
+            (BACK, [(60, 600), (260, 560), (520, 700), (800, 560), (964, 600)]),
+            (FRONT, [(60, 800), (320, 720), (620, 830), (964, 740)]),
+        ]
 
-    bars = ""
-    for x, height, color in meters:
-        size = f'x="{x}" width="{meter_width}" rx="{0 if detail == "tiny" else meter_width / 2}"'
-        if detail != "tiny":
-            bars += f'<rect {size} y="330" height="500" fill="#FFF" fill-opacity=".2"/>'
-        bars += f'<rect {size} y="{830 - height}" height="{height}" fill="{color}"/>'
-    line = curve(history)
+    gauge = "" if detail == "tiny" else f'''<g stroke-width="{width}" stroke-linecap="round">
+      <path d="{arc(512, cy, radius, 1)}" stroke="#F4B48F"/>
+      <path d="{arc(512, cy, radius, .7)}" stroke="#F0502E"/>
+    </g>'''
+    ridges = "".join(f'<path d="{curve(points)}V960H60Z" fill="{color}"/>' for color, points in hills)
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
   <defs>
-    <linearGradient id="panel" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#6A5BFF"/><stop offset="1" stop-color="#3A1FB8"/>
-    </linearGradient>
-    <linearGradient id="area" x1="0" y1="430" x2="0" y2="900" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#FFD75E" stop-opacity=".53"/><stop offset="1" stop-color="#FFD75E" stop-opacity="0"/>
+    <linearGradient id="sky" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF1DC"/><stop offset="1" stop-color="#FFC9A3"/>
     </linearGradient>
     <clipPath id="tile"><path d="{tile()}"/></clipPath>
     <filter id="shadow" x="0" y="0" width="1024" height="1024" filterUnits="userSpaceOnUse">
       <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity=".3"/>
     </filter>
   </defs>
-  <path d="{tile()}" fill="url(#panel)" filter="url(#shadow)"/>
+  <path d="{tile()}" fill="url(#sky)" filter="url(#shadow)"/>
   <g clip-path="url(#tile)">
-    <rect x="100" y="100" width="824" height="{bar_height}" fill="#F4F2FF"/>
-    {item}
-    <path d="{line}V960H80Z" fill="url(#area)"/>
-    <path d="{line}" stroke="#FFD75E" stroke-width="{line_width}" stroke-linecap="round"/>
-    {bars}
+    {gauge}
+    <circle cx="512" cy="{cy}" r="{sun}" fill="#F0502E"/>
+    {ridges}
   </g>
 </svg>
 '''
