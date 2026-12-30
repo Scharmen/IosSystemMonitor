@@ -133,11 +133,12 @@ struct ContentView: View {
     }
 
     /// How the used memory is divided between the CPU (apps and system) and the GPU.
+    /// Both colors are shades of the accent color, so the bar matches the plain ones around it.
     private var memoryParts: [UsagePart] {
         guard let cpu = monitor.cpuMemoryUsed, let gpu = monitor.gpuMemoryUsed else { return [] }
         return [
-            UsagePart(title: "CPU", color: .blue, fraction: fraction(cpu, of: monitor.memoryTotal), detail: cpu.formatted(.byteCount(style: .memory))),
-            UsagePart(title: "GPU", color: .pink, fraction: fraction(gpu, of: monitor.memoryTotal), detail: gpu.formatted(.byteCount(style: .memory))),
+            UsagePart(title: "CPU", color: .accentColor, fraction: fraction(cpu, of: monitor.memoryTotal), detail: cpu.formatted(.byteCount(style: .memory))),
+            UsagePart(title: "GPU", color: .accentColor.mix(with: .white, by: 0.45), fraction: fraction(gpu, of: monitor.memoryTotal), detail: gpu.formatted(.byteCount(style: .memory))),
         ]
     }
 
