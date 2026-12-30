@@ -6,6 +6,7 @@
 import AppKit
 import Darwin
 import IOKit
+import UniformTypeIdentifiers
 
 /// What the list of top programs is sorted by.
 ///
@@ -28,7 +29,7 @@ enum TopProgramsMetric: String, CaseIterable, Identifiable {
 
 /// One row in the list of top programs. An app and its helper processes count as one program.
 struct ProgramUsage: Identifiable {
-    /// The path of the app or, for processes that don't belong to an app, of the executable.
+    /// The path of the app or, for processes that don't belong to an app, the name of the executable.
     let id: String
     let name: String
     let icon: NSImage
@@ -77,18 +78,23 @@ final class TopPrograms {
             .filter { $0.value >= 0.0005 } // Would be shown as 0.0 %.
             .sorted { ($0.value, $1.key) > ($1.value, $0.key) }
             .prefix(Self.count)
-            .map { path, value in
-                let appearance = appearance(of: path)
-                return ProgramUsage(id: path, name: appearance.name, icon: appearance.icon, usage: min(value, 1))
+            .map { program, value in
+                let appearance = appearance(of: program)
+                return ProgramUsage(id: program, name: appearance.name, icon: appearance.icon, usage: min(value, 1))
             }
     }
 
-    private func appearance(of path: String) -> (name: String, icon: NSImage) {
-        if let known = appearances[path] { return known }
-        let url = URL(filePath: path)
-        let name = url.pathExtension == "app" ? url.deletingPathExtension().lastPathComponent : url.lastPathComponent
-        let appearance = (name: name, icon: NSWorkspace.shared.icon(forFile: path))
-        appearances[path] = appearance
+    private func appearance(of program: String) -> (name: String, icon: NSImage) {
+        if let known = appearances[program] { return known }
+        let appearance = if program.hasSuffix(".app") {
+            (name: URL(filePath: program).deletingPathExtension().lastPathComponent,
+             icon: NSWorkspace.shared.icon(forFile: program))
+        } else {
+            // The processes behind web pages, e.g. "com.apple.WebKit.WebContent".
+            (name: program.replacing("com.apple.WebKit.", with: "WebKit "),
+             icon: NSWorkspace.shared.icon(for: .unixExecutable))
+        }
+        appearances[program] = appearance
         return appearance
     }
 }
@@ -98,7 +104,7 @@ final class TopPrograms {
 /// CPU time is only available for processes of the current user; macOS doesn't reveal it for
 /// system processes such as WindowServer. GPU time is available for all processes.
 private actor ProcessSampler {
-    /// Usage per program path, in the range 0...1 (all CPU cores together are 1).
+    /// Usage per program (see `ProgramUsage.id`), in the range 0...1 (all CPU cores together are 1).
     struct Usage: Sendable {
         var cpu: [String: Double] = [:]
         var gpu: [String: Double] = [:]
@@ -145,13 +151,13 @@ private actor ProcessSampler {
         let cores = Double(ProcessInfo.processInfo.activeProcessorCount)
         for (process, time) in reading.cpu {
             let before = previous.cpu[process] ?? 0
-            guard time > before, let path = programPath(of: process.pid) else { continue }
-            usage.cpu[path, default: 0] += Double(time - before) / elapsed / cores
+            guard time > before, let program = self.program(of: process.pid) else { continue }
+            usage.cpu[program, default: 0] += Double(time - before) / elapsed / cores
         }
         for (connection, current) in reading.gpu {
             let before = previous.gpu[connection]?.time ?? 0
-            guard current.time > before, let path = programPath(of: current.pid) else { continue }
-            usage.gpu[path, default: 0] += Double(current.time - before) / elapsed
+            guard current.time > before, let program = self.program(of: current.pid) else { continue }
+            usage.gpu[program, default: 0] += Double(current.time - before) / elapsed
         }
         return usage
     }
@@ -222,14 +228,14 @@ private actor ProcessSampler {
         return pid_t(creator.dropFirst(4).prefix { $0.isNumber })
     }
 
-    /// The path of the app a process belongs to, so that helper processes count towards their app,
-    /// or the path of the executable if it isn't part of an app.
-    private func programPath(of pid: pid_t) -> String? {
+    /// The path of the app a process belongs to, so that helper processes count towards their app.
+    /// Otherwise the name of the executable, because macOS runs some of them from more than one path.
+    private func program(of pid: pid_t) -> String? {
         var buffer = [UInt8](repeating: 0, count: 4 * Int(MAXPATHLEN))
         let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
         guard length > 0 else { return nil }
         let path = String(decoding: buffer.prefix(Int(length)), as: UTF8.self)
-        guard let app = path.range(of: ".app/") else { return path }
+        guard let app = path.range(of: ".app/") else { return URL(filePath: path).lastPathComponent }
         return String(path[..<app.lowerBound]) + ".app"
     }
 }
