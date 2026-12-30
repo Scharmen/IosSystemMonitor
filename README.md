@@ -33,7 +33,7 @@ SystemInfo is a small Mac app that lives in your menu bar. It shows **CPU, GPU, 
 - The last **7 days** are kept in full detail (one value every 30 seconds)
 - After that, older data is automatically condensed into **15-minute** averages (up to 90 days), then **hourly** averages
 - The top **programs** are kept per 5 minutes for 7 days, per hour up to 90 days, then per day
-- **A whole year of history takes about 6 MB**, and every additional year a bit more than 1 MB
+- **A whole year of history takes about 10 MB**, and every additional year a bit more than 1 MB
 - You choose how long history is kept: 1 day, 1 week, 1 month, 3 months, 1 year, **a custom number of years (1–50)** or unlimited
 - Recording pauses automatically if your disk has less than 1 GB free
 
