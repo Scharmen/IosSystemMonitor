@@ -44,6 +44,20 @@ enum HistoryRetention: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The kept time span as it reads in a sentence, e.g. "3 months".
+    var durationText: String {
+        guard self == .years else { return title.lowercased() }
+        let years = Self.currentYears
+        return "\(years) \(years == 1 ? "year" : "years")"
+    }
+
+    /// Whether switching from `other` to this setting can delete stored history.
+    func isShorter(than other: HistoryRetention) -> Bool {
+        guard let duration else { return false }
+        guard let otherDuration = other.duration else { return true }
+        return duration < otherDuration
+    }
+
     /// The saved custom number of years, kept within `yearsRange`.
     static var currentYears: Int {
         let saved = UserDefaults.standard.object(forKey: yearsStorageKey) as? Int ?? defaultYears

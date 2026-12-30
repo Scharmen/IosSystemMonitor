@@ -18,6 +18,9 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.pricePerKWh) private var pricePerKWh = 0.0
     @AppStorage(HistoryRetention.storageKey) private var retention = HistoryRetention.month
     @AppStorage(HistoryRetention.yearsStorageKey) private var retentionYears = HistoryRetention.defaultYears
+    /// The preset shown in the picker; only saved once a shorter choice is confirmed, so no data is deleted before that.
+    @State private var draftRetention = HistoryRetention.current
+    @State private var isConfirmingRetention = false
     /// The years value being edited; only saved with "Apply" so stepping down doesn't delete data on the way.
     @State private var draftYears = HistoryRetention.currentYears
     @State private var isConfirmingYears = false
@@ -43,10 +46,26 @@ struct SettingsView: View {
             }
 
             Section {
-                Picker("Keep history for", selection: $retention) {
+                Picker("Keep history for", selection: $draftRetention) {
                     ForEach(HistoryRetention.allCases) { retention in
                         Text(retention.title).tag(retention)
                     }
+                }
+                .onChange(of: draftRetention) {
+                    guard draftRetention != retention else { return }
+                    if draftRetention.isShorter(than: retention) {
+                        isConfirmingRetention = true
+                    } else {
+                        applyRetention()
+                    }
+                }
+                .confirmationDialog("Keep only \(draftRetention.durationText) of history?", isPresented: $isConfirmingRetention) {
+                    Button("Delete Older Data", role: .destructive, action: applyRetention)
+                    Button("Cancel", role: .cancel) {
+                        draftRetention = retention
+                    }
+                } message: {
+                    Text("Data older than that is deleted and can't be restored.")
                 }
 
                 if retention == .years {
@@ -101,9 +120,11 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 480)
         .fixedSize(horizontal: false, vertical: true)
-        .onChange(of: retention) {
-            recorder.performMaintenance()
-        }
+    }
+
+    private func applyRetention() {
+        retention = draftRetention
+        recorder.performMaintenance()
     }
 
     private func applyYears() {
