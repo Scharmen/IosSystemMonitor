@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
-"""Draws the SystemInfo app icon: a night owl that watches over the Mac.
+"""Draws the SystemInfo app icon: the menu bar, the history and the live values in one view.
 
-The eyes are two gauges, the beak is a power bolt, the chest feathers are a history bar chart.
-32 px uses a simplified drawing without the chest and with thicker gauges; at 16 px the
-eyes are plain colored discs.
+The history line runs from the left into the live meters on the right, under a menu bar
+with SystemInfo's item in it. 32 px and 16 px use simplified drawings with fewer, thicker shapes.
 
 Writes scripts/assets/icon.svg, icon-small.svg and icon-tiny.svg, the PNGs in the asset catalog,
 and scripts/assets/icon-1024.png and SystemInfo.icns, which build-release.sh uses for the DMG.
 Needs: pip install playwright pillow && playwright install chromium
 """
 import io
-import math
 from pathlib import Path
 
 from PIL import Image
@@ -41,68 +39,67 @@ def tile(origin=100, side=824, r=185.4):
     return path + "Z"
 
 
-def arc(cx, cy, r, fraction):
-    """A gauge arc that starts at the lower left and covers `fraction` of 270 degrees."""
-    def point(degrees):
-        a = math.radians(degrees)
-        return f"{cx + r * math.cos(a):.1f} {cy + r * math.sin(a):.1f}"
-    sweep = 270 * fraction
-    return f"M{point(135)}A{r} {r} 0 {int(sweep > 180)} 1 {point(135 + sweep)}"
+def curve(points):
+    """A smooth line through the points, flat at each of them."""
+    path = f"M{points[0][0]} {points[0][1]}"
+    for (x1, y1), (x2, y2) in zip(points, points[1:]):
+        middle = (x1 + x2) / 2
+        path += f"C{middle} {y1} {middle} {y2} {x2} {y2}"
+    return path
 
 
-def eye(cx, color, fraction, small, tiny):
-    if tiny:
-        return f'''
-    <circle cx="{cx}" cy="510" r="150" fill="{color}"/>
-    <circle cx="{cx}" cy="510" r="66" fill="#141A38"/>'''
-    cy, r, width = (520, 138, 56) if small else (510, 138, 38)
-    iris, pupil = (92, 54) if small else (98, 56)
-    svg = f'''
-    <path d="{arc(cx, cy, r, 1)}" stroke="#46507F" stroke-width="{width}"/>
-    <path d="{arc(cx, cy, r, fraction)}" stroke="{color}" stroke-width="{width}"/>
-    <circle cx="{cx}" cy="{cy}" r="{iris}" fill="#FFF6E3"/>
-    <circle cx="{cx}" cy="{cy}" r="{pupil}" fill="#141A38"/>'''
-    if not small:
-        svg += f'<circle cx="{cx + 20}" cy="{cy - 22}" r="17" fill="#FFF6E3"/>'
-    return svg
+def icon(detail="full"):
+    if detail == "full":
+        bar_height, line_width = 150, 40
+        history = [(90, 690), (185, 600), (280, 660), (380, 500), (478, 590), (570, 430)]
+        meters, meter_width = [(630, 400, "#FFD75E"), (716, 250, "#5CF0D0"), (802, 330, "#FF86A8")], 62
+        item = '''<rect x="560" y="138" width="270" height="74" rx="37" fill="#3A1FB8"/>
+    <circle cx="612" cy="175" r="15" fill="#FFF"/><rect x="646" y="162" width="136" height="26" rx="13" fill="#FFF"/>'''
+    elif detail == "small":
+        bar_height, line_width = 156, 64
+        history = [(80, 700), (240, 560), (360, 650), (530, 440)]
+        meters, meter_width = [(612, 400, "#FFD75E"), (740, 260, "#5CF0D0")], 96
+        item = '<rect x="580" y="146" width="250" height="68" rx="34" fill="#3A1FB8"/>'
+    else:
+        bar_height, line_width = 192, 100
+        history = [(80, 740), (290, 580), (500, 480)]
+        meters, meter_width = [(612, 400, "#FFD75E"), (740, 250, "#5CF0D0")], 128
+        item = ""
 
-
-def icon(small=False, tiny=False):
-    chest = ""
-    if not small:
-        for i, height in enumerate([62, 92, 74, 104, 88, 58, 78]):
-            chest += f'<rect x="{302 + i * 62}" y="{924 - height}" width="48" height="{height + 40}" rx="24"/>'
-        chest = f'<g fill="#46507F">{chest}</g>'
-    bolt = ("M540 590L446 716H506L484 820L580 688H520Z" if small
-            else "M534 612L464 708H508L490 786L562 684H518Z")
+    bars = ""
+    for x, height, color in meters:
+        size = f'x="{x}" width="{meter_width}" rx="{0 if detail == "tiny" else meter_width / 2}"'
+        if detail != "tiny":
+            bars += f'<rect {size} y="330" height="500" fill="#FFF" fill-opacity=".2"/>'
+        bars += f'<rect {size} y="{830 - height}" height="{height}" fill="{color}"/>'
+    line = curve(history)
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
   <defs>
-    <linearGradient id="sky" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#FFC24A"/><stop offset="1" stop-color="#FF7A45"/>
+    <linearGradient id="panel" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6A5BFF"/><stop offset="1" stop-color="#3A1FB8"/>
     </linearGradient>
-    <linearGradient id="owl" x1="0" y1="200" x2="0" y2="924" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#2F3868"/><stop offset="1" stop-color="#1B2146"/>
+    <linearGradient id="area" x1="0" y1="430" x2="0" y2="900" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD75E" stop-opacity=".53"/><stop offset="1" stop-color="#FFD75E" stop-opacity="0"/>
     </linearGradient>
     <clipPath id="tile"><path d="{tile()}"/></clipPath>
     <filter id="shadow" x="0" y="0" width="1024" height="1024" filterUnits="userSpaceOnUse">
       <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity=".3"/>
     </filter>
   </defs>
-  <path d="{tile()}" fill="url(#sky)" filter="url(#shadow)"/>
+  <path d="{tile()}" fill="url(#panel)" filter="url(#shadow)"/>
   <g clip-path="url(#tile)">
-    <path fill="url(#owl)" d="M60 960C120 860 164 740 164 520C164 410 176 300 204 212C208 196 224 192 238 202C300 250 380 304 512 304C644 304 724 250 786 202C800 192 816 196 820 212C848 300 860 410 860 520C860 740 904 860 964 960Z"/>
-    {chest}
+    <rect x="100" y="100" width="824" height="{bar_height}" fill="#F4F2FF"/>
+    {item}
+    <path d="{line}V960H80Z" fill="url(#area)"/>
+    <path d="{line}" stroke="#FFD75E" stroke-width="{line_width}" stroke-linecap="round"/>
+    {bars}
   </g>
-  <g stroke-linecap="round">{eye(350, "#3FE0C5", .62, small, tiny)}{eye(674, "#FF7D5C", .84, small, tiny)}
-  </g>
-  <path d="{bolt}" fill="#FFD04A" stroke="#FFD04A" stroke-width="16" stroke-linejoin="round"/>
 </svg>
 '''
 
 
 def main():
-    drawings = {"icon": icon(), "icon-small": icon(small=True),
-                "icon-tiny": icon(small=True, tiny=True)}
+    drawings = {"icon": icon(), "icon-small": icon("small"), "icon-tiny": icon("tiny")}
     images = {}
     with sync_playwright() as p:
         browser = p.chromium.launch()

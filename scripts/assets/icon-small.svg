@@ -1,30 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
   <defs>
-    <linearGradient id="sky" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#FFC24A"/><stop offset="1" stop-color="#FF7A45"/>
+    <linearGradient id="panel" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6A5BFF"/><stop offset="1" stop-color="#3A1FB8"/>
     </linearGradient>
-    <linearGradient id="owl" x1="0" y1="200" x2="0" y2="924" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#2F3868"/><stop offset="1" stop-color="#1B2146"/>
+    <linearGradient id="area" x1="0" y1="430" x2="0" y2="900" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD75E" stop-opacity=".53"/><stop offset="1" stop-color="#FFD75E" stop-opacity="0"/>
     </linearGradient>
     <clipPath id="tile"><path d="M640.6 100.0C722.2 100.0 763.0 100.0 806.9 113.9C854.9 131.3 892.7 169.1 910.1 217.1C924.0 261.0 924.0 301.8 924.0 383.4L924.0 640.6C924.0 722.2 924.0 763.0 910.1 806.9C892.7 854.9 854.9 892.7 806.9 910.1C763.0 924.0 722.2 924.0 640.6 924.0L383.4 924.0C301.8 924.0 261.0 924.0 217.1 910.1C169.1 892.7 131.3 854.9 113.9 806.9C100.0 763.0 100.0 722.2 100.0 640.6L100.0 383.4C100.0 301.8 100.0 261.0 113.9 217.1C131.3 169.1 169.1 131.3 217.1 113.9C261.0 100.0 301.8 100.0 383.4 100.0Z"/></clipPath>
     <filter id="shadow" x="0" y="0" width="1024" height="1024" filterUnits="userSpaceOnUse">
       <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity=".3"/>
     </filter>
   </defs>
-  <path d="M640.6 100.0C722.2 100.0 763.0 100.0 806.9 113.9C854.9 131.3 892.7 169.1 910.1 217.1C924.0 261.0 924.0 301.8 924.0 383.4L924.0 640.6C924.0 722.2 924.0 763.0 910.1 806.9C892.7 854.9 854.9 892.7 806.9 910.1C763.0 924.0 722.2 924.0 640.6 924.0L383.4 924.0C301.8 924.0 261.0 924.0 217.1 910.1C169.1 892.7 131.3 854.9 113.9 806.9C100.0 763.0 100.0 722.2 100.0 640.6L100.0 383.4C100.0 301.8 100.0 261.0 113.9 217.1C131.3 169.1 169.1 131.3 217.1 113.9C261.0 100.0 301.8 100.0 383.4 100.0Z" fill="url(#sky)" filter="url(#shadow)"/>
+  <path d="M640.6 100.0C722.2 100.0 763.0 100.0 806.9 113.9C854.9 131.3 892.7 169.1 910.1 217.1C924.0 261.0 924.0 301.8 924.0 383.4L924.0 640.6C924.0 722.2 924.0 763.0 910.1 806.9C892.7 854.9 854.9 892.7 806.9 910.1C763.0 924.0 722.2 924.0 640.6 924.0L383.4 924.0C301.8 924.0 261.0 924.0 217.1 910.1C169.1 892.7 131.3 854.9 113.9 806.9C100.0 763.0 100.0 722.2 100.0 640.6L100.0 383.4C100.0 301.8 100.0 261.0 113.9 217.1C131.3 169.1 169.1 131.3 217.1 113.9C261.0 100.0 301.8 100.0 383.4 100.0Z" fill="url(#panel)" filter="url(#shadow)"/>
   <g clip-path="url(#tile)">
-    <path fill="url(#owl)" d="M60 960C120 860 164 740 164 520C164 410 176 300 204 212C208 196 224 192 238 202C300 250 380 304 512 304C644 304 724 250 786 202C800 192 816 196 820 212C848 300 860 410 860 520C860 740 904 860 964 960Z"/>
-    
+    <rect x="100" y="100" width="824" height="156" fill="#F4F2FF"/>
+    <rect x="580" y="146" width="250" height="68" rx="34" fill="#3A1FB8"/>
+    <path d="M80 700C160.0 700 160.0 560 240 560C300.0 560 300.0 650 360 650C445.0 650 445.0 440 530 440V960H80Z" fill="url(#area)"/>
+    <path d="M80 700C160.0 700 160.0 560 240 560C300.0 560 300.0 650 360 650C445.0 650 445.0 440 530 440" stroke="#FFD75E" stroke-width="64" stroke-linecap="round"/>
+    <rect x="612" width="96" rx="48.0" y="330" height="500" fill="#FFF" fill-opacity=".2"/><rect x="612" width="96" rx="48.0" y="430" height="400" fill="#FFD75E"/><rect x="740" width="96" rx="48.0" y="330" height="500" fill="#FFF" fill-opacity=".2"/><rect x="740" width="96" rx="48.0" y="570" height="260" fill="#5CF0D0"/>
   </g>
-  <g stroke-linecap="round">
-    <path d="M252.4 617.6A138 138 0 1 1 447.6 617.6" stroke="#46507F" stroke-width="56"/>
-    <path d="M252.4 617.6A138 138 0 0 1 423.9 403.5" stroke="#3FE0C5" stroke-width="56"/>
-    <circle cx="350" cy="520" r="92" fill="#FFF6E3"/>
-    <circle cx="350" cy="520" r="54" fill="#141A38"/>
-    <path d="M576.4 617.6A138 138 0 1 1 771.6 617.6" stroke="#46507F" stroke-width="56"/>
-    <path d="M576.4 617.6A138 138 0 1 1 811.9 524.3" stroke="#FF7D5C" stroke-width="56"/>
-    <circle cx="674" cy="520" r="92" fill="#FFF6E3"/>
-    <circle cx="674" cy="520" r="54" fill="#141A38"/>
-  </g>
-  <path d="M540 590L446 716H506L484 820L580 688H520Z" fill="#FFD04A" stroke="#FFD04A" stroke-width="16" stroke-linejoin="round"/>
 </svg>
