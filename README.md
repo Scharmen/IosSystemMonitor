@@ -1,6 +1,6 @@
-# SystemInfo – System Monitor for the macOS Menu Bar
+# System & Power Monitor for the macOS Menu Bar
 
-SystemInfo is a small Mac app that lives in your menu bar. It shows **CPU, GPU, RAM, disk and power consumption** at a glance and keeps a **history**, so you can see how these values change over time, including how much energy your Mac uses while it sleeps.
+System & Power Monitor is a small Mac app that lives in your menu bar. It shows **CPU, GPU, RAM, disk and power consumption** at a glance and keeps a **history**, so you can see how these values change over time, including how much energy your Mac uses while it sleeps.
 
 > **Status: Beta (v0.6).** Things work, but expect rough edges. Feedback and bug reports are welcome in [Issues](https://github.com/Scharmen/IosSystemMonitor/issues).
 
@@ -51,46 +51,48 @@ SystemInfo is a small Mac app that lives in your menu bar. It shows **CPU, GPU, 
 - macOS 27 or later
 - **Power values** need a Mac that reports its power consumption to macOS. This works on current Apple silicon Macs, including **desktops without a battery** such as the Mac mini. On Macs that don't report it, the power value simply shows "Not available"; everything else works as usual.
 - **GPU values** (usage and memory) come from the graphics driver. If it doesn't report them, the panel shows "Not available". They are live only and not part of the history.
-- **Top 5 programs:** 100% means all CPU cores together (Activity Monitor counts each core as 100%). macOS doesn't reveal the CPU usage of system processes such as WindowServer, so they are missing from the CPU list; the GPU list includes them. For the history, SystemInfo takes a reading every 10 seconds, so programs that run for only a few seconds can be missed. There is no memory list, because sandboxed apps can't read how much memory other programs really use.
+- **Top 5 programs:** 100% means all CPU cores together (Activity Monitor counts each core as 100%). macOS doesn't reveal the CPU usage of system processes such as WindowServer, so they are missing from the CPU list; the GPU list includes them. For the history, System & Power Monitor takes a reading every 10 seconds, so programs that run for only a few seconds can be missed. There is no memory list, because sandboxed apps can't read how much memory other programs really use.
 
 ---
 
 ## Installation
 
-1. Download **`SystemInfo-0.6.dmg`** from the [latest release](https://github.com/Scharmen/IosSystemMonitor/releases).
-2. Open the DMG and drag **SystemInfo** onto the **Applications** folder.
-3. Open SystemInfo from your Applications folder. It appears in the **menu bar** (top right), not in the Dock.
+1. Download **`SystemPowerMonitor-0.6.dmg`** from the [latest release](https://github.com/Scharmen/IosSystemMonitor/releases).
+2. Open the DMG and drag **System & Power Monitor** onto the **Applications** folder.
+3. Open System & Power Monitor from your Applications folder. It appears in the **menu bar** (top right), not in the Dock.
 
-### "SystemInfo can't be opened" – what to do
+**Updating from SystemInfo (0.5 or earlier)?** The app was renamed. Quit SystemInfo and move it from Applications to the Trash before you open the new app. Your history and settings are kept. If the old app started at login, tick **Start at Login** again.
+
+### "System & Power Monitor can't be opened" – what to do
 
 This beta isn't signed with a paid Apple Developer ID, so macOS shows a warning the first time you open it. You only need to allow it once:
 
-1. Try to open SystemInfo, then click **Done** in the warning.
+1. Try to open System & Power Monitor, then click **Done** in the warning.
 2. Open **System Settings → Privacy & Security**.
-3. Scroll down. Next to *"SystemInfo was blocked…"*, click **Open Anyway** and confirm.
+3. Scroll down. Next to *"System & Power Monitor was blocked…"*, click **Open Anyway** and confirm.
 
 <details>
 <summary>Alternative: using Terminal</summary>
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/SystemInfo.app
+xattr -dr com.apple.quarantine "/Applications/System & Power Monitor.app"
 ```
 
 </details>
 
 ### Start automatically at login (optional)
 
-Tick **Start at Login** in the panel. Untick it to remove SystemInfo from your login items again. You can also manage it in **System Settings → General → Login Items & Extensions**.
+Tick **Start at Login** in the panel. Untick it to remove System & Power Monitor from your login items again. You can also manage it in **System Settings → General → Login Items & Extensions**.
 
-The **?** next to it explains how it works. If macOS refuses (*"Operation not permitted"*), the panel shows what to do. You can also add SystemInfo yourself: in **System Settings → General → Login Items & Extensions**, click **+** under *Open at Login* and choose SystemInfo.
+The **?** next to it explains how it works. If macOS refuses (*"Operation not permitted"*), the panel shows what to do. You can also add System & Power Monitor yourself: in **System Settings → General → Login Items & Extensions**, click **+** under *Open at Login* and choose System & Power Monitor.
 
 ---
 
-## Using SystemInfo
+## Using System & Power Monitor
 
 | What you want | How |
 |---|---|
-| See all values | Click the SystemInfo item in the menu bar |
+| See all values | Click the System & Power Monitor item in the menu bar |
 | Change what's in the menu bar | Tick or untick **CPU / GPU / RAM / Disk / Power** in the panel |
 | Change how RAM is shown | Use the drop-down next to **RAM** |
 | Open the history | **Show History…** in the panel |
@@ -105,11 +107,11 @@ The **?** next to it explains how it works. If macOS refuses (*"Operation not pe
 
 ### About energy and cost
 
-Energy totals add up the recorded power values, including sleep, for the time span selected in the toolbar. They only cover time SystemInfo has recorded, and no further back than your **Keep history for** setting, so a full year needs a longer setting. If the time span isn't fully covered, the Energy page says how much of it was recorded.
+Energy totals add up the recorded power values, including sleep, for the time span selected in the toolbar. They only cover time System & Power Monitor has recorded, and no further back than your **Keep history for** setting, so a full year needs a longer setting. If the time span isn't fully covered, the Energy page says how much of it was recorded.
 
 ### About sleep and power
 
-While your Mac sleeps, macOS pauses all apps, so nothing can be measured *live* during sleep. SystemInfo therefore reads your Mac's built-in energy counters right before it falls asleep and again after it wakes up. From the difference it calculates:
+While your Mac sleeps, macOS pauses all apps, so nothing can be measured *live* during sleep. System & Power Monitor therefore reads your Mac's built-in energy counters right before it falls asleep and again after it wakes up. From the difference it calculates:
 
 - **Energy used** during the sleep, in watt-hours (Wh)
 - **Average per hour** of sleep (Wh per hour, which is the same as the average watts)

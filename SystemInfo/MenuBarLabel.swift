@@ -31,7 +31,7 @@ struct MenuBarLabel: View {
                 Image(systemName: "gauge.with.dots.needle.33percent")
             }
         }
-        .accessibilityLabel(segments.isEmpty ? "System Info" : segments.map(\.text).joined(separator: ", "))
+        .accessibilityLabel(segments.isEmpty ? "System & Power Monitor" : segments.map(\.text).joined(separator: ", "))
         .task(id: RenderKey(segments: segments, compact: compact)) {
             image = renderedImage
         }

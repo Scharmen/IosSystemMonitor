@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the SystemInfo app icon: a landscape of past and present values.
+"""Draws the app icon: a landscape of past and present values.
 
 The hills are the history charts, and the sun above them is a gauge with the live value.
 32 px uses fewer hills and a thicker gauge; at 16 px the gauge is a plain sun.

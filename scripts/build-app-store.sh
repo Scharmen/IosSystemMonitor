@@ -1,5 +1,5 @@
 #!/bin/bash
-# Archives SystemInfo and exports the signed package for the Mac App Store to ./dist/app-store.
+# Archives System & Power Monitor and exports the signed package for the Mac App Store to ./dist/app-store.
 # It doesn't upload anything. Upload the .pkg with Apple's Transporter app, or open the
 # archive in Xcode (Window > Organizer) and choose Distribute App.
 #

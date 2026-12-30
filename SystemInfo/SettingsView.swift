@@ -123,7 +123,7 @@ struct SettingsView: View {
             Section {
                 Link("Privacy Policy", destination: Self.privacyPolicy)
             } footer: {
-                Text("Everything SystemInfo records stays on your Mac.")
+                Text("Everything System & Power Monitor records stays on your Mac.")
             }
         }
         .formStyle(.grouped)

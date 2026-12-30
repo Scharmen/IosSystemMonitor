@@ -1,8 +1,8 @@
-# Privacy Policy for SystemInfo
+# Privacy Policy for System & Power Monitor
 
 Last updated: December 30, 2026
 
-**SystemInfo doesn't collect any data about you.** Everything it records stays on your Mac. The app makes no network connections, needs no account, and contains no advertising, analytics or third-party code. Nobody else, including the developer, receives any data from the app.
+**System & Power Monitor doesn't collect any data about you.** Everything it records stays on your Mac. The app makes no network connections, needs no account, and contains no advertising, analytics or third-party code. Nobody else, including the developer, receives any data from the app.
 
 ## What the app stores on your Mac
 
@@ -19,11 +19,11 @@ The data is in the app's own folder, `~/Library/Containers/KraemerHome.SystemInf
 
 - You choose how long history is kept in **Settings… → History Storage → Keep history for**. Older data is deleted automatically.
 - **Settings… → Clear History…** deletes the recorded history right away.
-- To remove everything, including your settings, quit SystemInfo, delete the app, and delete the folder named above.
+- To remove everything, including your settings, quit System & Power Monitor, delete the app, and delete the folder named above.
 
 ## Downloads and links
 
-If you get SystemInfo from the App Store or from GitHub, the policies of Apple or GitHub apply to the download. The link to this page in the app's settings opens in your web browser.
+If you get System & Power Monitor from the App Store or from GitHub, the policies of Apple or GitHub apply to the download. The link to this page in the app's settings opens in your web browser.
 
 ## Changes and questions
 

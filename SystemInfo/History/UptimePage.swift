@@ -40,7 +40,7 @@ struct UptimePage: View {
                 }
                 .monospacedDigit()
 
-                Text("Uptime counts from starting your Mac and includes sleep. A run ends when SystemInfo last saw your Mac running, so it can look shorter if you quit SystemInfo earlier.")
+                Text("Uptime counts from starting your Mac and includes sleep. A run ends when System & Power Monitor last saw your Mac running, so it can look shorter if you quit System & Power Monitor earlier.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

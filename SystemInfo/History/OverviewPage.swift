@@ -181,7 +181,7 @@ struct HistoryEmptyView: View {
             ContentUnavailableView(
                 "No History Yet",
                 systemImage: "chart.xyaxis.line",
-                description: Text("A sample is recorded every 30 seconds while SystemInfo is running.")
+                description: Text("A sample is recorded every 30 seconds while System & Power Monitor is running.")
             )
         }
     }
