@@ -45,13 +45,21 @@ xcodebuild \
 APP="build/Build/Products/Release/SystemInfo.app"
 mkdir -p dist/dmg
 
-# DMG with a shortcut to /Applications for drag-and-drop installation and a custom volume icon.
+# Tools that write the layout of the DMG window. They stay out of the system's own Python.
+python3 -m venv build/venv
+build/venv/bin/pip install --quiet --disable-pip-version-check ds_store==1.3.4 mac_alias==2.2.4
+
+# DMG with a shortcut to /Applications for drag-and-drop installation, a custom volume icon,
+# and a window in the style of the app icon.
 cp -R "$APP" dist/dmg/
 ln -s /Applications dist/dmg/Applications
 cp scripts/assets/SystemInfo.icns dist/dmg/.VolumeIcon.icns
+tiffutil -cathidpicheck scripts/assets/dmg-background.png scripts/assets/dmg-background@2x.png \
+   -out dist/dmg/.background.tiff
 hdiutil create -quiet -volname "SystemInfo $VERSION" -srcfolder dist/dmg -ov -format UDRW dist/rw.dmg
 MOUNT=$(hdiutil attach -nobrowse dist/rw.dmg | awk -F'\t' '/\/Volumes\// { print $NF }')
 SetFile -a C "$MOUNT"
+build/venv/bin/python scripts/dmg-window.py "$MOUNT" "SystemInfo $VERSION"
 hdiutil detach -quiet "$MOUNT"
 hdiutil convert -quiet dist/rw.dmg -format UDZO -o "dist/SystemInfo-$VERSION.dmg"
 rm -rf dist/dmg dist/rw.dmg
