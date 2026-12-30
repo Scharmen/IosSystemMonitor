@@ -126,7 +126,7 @@ struct OverviewPage: View {
                     systemImage: "power",
                     tint: .teal,
                     value: formattedUptime(min(latest.end, snapshot.domain.upperBound).timeIntervalSince(latest.start)),
-                    detail: "Mac started \(latest.start.formatted(date: .abbreviated, time: .shortened))"
+                    detail: "Since \(latest.start.formatted(date: .abbreviated, time: .shortened))"
                 ) {
                     EmptyView()
                 }

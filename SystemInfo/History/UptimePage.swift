@@ -43,7 +43,6 @@ struct UptimePage: View {
                 Text("Uptime counts from starting your Mac and includes sleep. A run ends when SystemInfo last saw your Mac running, so it can look shorter if you quit SystemInfo earlier.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(20)
         }
