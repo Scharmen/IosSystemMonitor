@@ -6,13 +6,14 @@
 import Foundation
 import SwiftData
 
-/// One stored history entry: averaged system metrics over `resolution` seconds starting at `timestamp`.
+/// One stored history entry: averaged system metrics for the `resolution` seconds starting at `timestamp`.
 @Model
 nonisolated final class MetricSample {
     #Index<MetricSample>([\.timestamp])
 
     var timestamp: Date
-    /// Number of seconds this sample covers (30 for fresh samples, larger once condensed or for sleep periods).
+    /// Length of this sample's time slot in seconds (30 for fresh samples, larger once condensed or for sleep periods).
+    /// A condensed slot may have been recorded only in part; see `measuredSeconds`.
     var resolution: Int
     var cpuUsage: Double
     var memoryUsed: Int64
@@ -29,8 +30,18 @@ nonisolated final class MetricSample {
     var cpuMax: Double?
     var powerMin: Double?
     var powerMax: Double?
+    /// Seconds inside the slot that were actually recorded, and those with a power reading. Condensed
+    /// samples need this because the Mac may have been asleep or off for part of the slot. `nil` for
+    /// samples that were never condensed, and for those condensed before these values existed.
+    var measuredSeconds: Int?
+    var powerMeasuredSeconds: Int?
 
-    init(timestamp: Date, resolution: Int, cpuUsage: Double, memoryUsed: Int64, memoryTotal: Int64, diskUsed: Int64, diskTotal: Int64, powerWatts: Double?, isSleep: Bool = false, cpuMin: Double? = nil, cpuMax: Double? = nil, powerMin: Double? = nil, powerMax: Double? = nil) {
+    /// Recorded time in seconds, used to weight averages. Assumes the full slot if it isn't known.
+    var coveredSeconds: Double { Double(measuredSeconds ?? resolution) }
+    /// Time in seconds that `powerWatts` applies to, used to turn it into energy.
+    var powerCoveredSeconds: Double { powerWatts == nil ? 0 : Double(powerMeasuredSeconds ?? measuredSeconds ?? resolution) }
+
+    init(timestamp: Date, resolution: Int, cpuUsage: Double, memoryUsed: Int64, memoryTotal: Int64, diskUsed: Int64, diskTotal: Int64, powerWatts: Double?, isSleep: Bool = false, cpuMin: Double? = nil, cpuMax: Double? = nil, powerMin: Double? = nil, powerMax: Double? = nil, measuredSeconds: Int? = nil, powerMeasuredSeconds: Int? = nil) {
         self.timestamp = timestamp
         self.resolution = resolution
         self.cpuUsage = cpuUsage
@@ -44,18 +55,22 @@ nonisolated final class MetricSample {
         self.cpuMax = cpuMax
         self.powerMin = powerMin
         self.powerMax = powerMax
+        self.measuredSeconds = measuredSeconds
+        self.powerMeasuredSeconds = powerMeasuredSeconds
     }
 
-    /// Combines samples into one, weighting each by the time span it covers.
+    /// Combines samples into one, weighting each by the time it actually covers. The result remembers
+    /// that time, so gaps inside the new slot don't count as recorded and the energy stays the same.
     static func average(of samples: [MetricSample], timestamp: Date, resolution: Int) -> MetricSample {
-        let weights = samples.map { Double($0.resolution) }
-        let totalWeight = max(weights.reduce(0, +), 1)
+        let weights = samples.map(\.coveredSeconds)
+        let measured = weights.reduce(0, +)
+        let totalWeight = max(measured, 1)
 
         func mean(_ value: (MetricSample) -> Double) -> Double {
             zip(samples, weights).reduce(0) { $0 + value($1.0) * $1.1 } / totalWeight
         }
 
-        let powered = zip(samples, weights).compactMap { sample, weight in sample.powerWatts.map { ($0, weight) } }
+        let powered = samples.compactMap { sample in sample.powerWatts.map { ($0, sample.powerCoveredSeconds) } }
         let powerWeight = powered.reduce(0) { $0 + $1.1 }
 
         return MetricSample(
@@ -71,7 +86,9 @@ nonisolated final class MetricSample {
             cpuMin: samples.map { $0.cpuMin ?? $0.cpuUsage }.min(),
             cpuMax: samples.map { $0.cpuMax ?? $0.cpuUsage }.max(),
             powerMin: samples.compactMap { $0.powerMin ?? $0.powerWatts }.min(),
-            powerMax: samples.compactMap { $0.powerMax ?? $0.powerWatts }.max()
+            powerMax: samples.compactMap { $0.powerMax ?? $0.powerWatts }.max(),
+            measuredSeconds: Int(measured),
+            powerMeasuredSeconds: Int(powerWeight)
         )
     }
 }

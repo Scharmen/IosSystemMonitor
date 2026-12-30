@@ -95,7 +95,7 @@ nonisolated enum HistoryLoader {
             var powerWeight = 0.0, power = 0.0
             var powerMin = Double.infinity, powerMax = -Double.infinity
             for sample in group {
-                let seconds = Double(max(sample.resolution, 1))
+                let seconds = max(sample.coveredSeconds, 1)
                 weight += seconds
                 cpu += sample.cpuUsage * seconds
                 memory += Double(sample.memoryUsed) * seconds
@@ -103,8 +103,9 @@ nonisolated enum HistoryLoader {
                 cpuMin = min(cpuMin, sample.cpuMin ?? sample.cpuUsage)
                 cpuMax = max(cpuMax, sample.cpuMax ?? sample.cpuUsage)
                 if let watts = sample.powerWatts {
-                    powerWeight += seconds
-                    power += watts * seconds
+                    let powerSeconds = max(sample.powerCoveredSeconds, 1)
+                    powerWeight += powerSeconds
+                    power += watts * powerSeconds
                     powerMin = min(powerMin, sample.powerMin ?? watts)
                     powerMax = max(powerMax, sample.powerMax ?? watts)
                 }
@@ -141,15 +142,15 @@ nonisolated enum HistoryLoader {
     private static func stats(for samples: [MetricSample]) -> [HistoryMetric: MetricStats] {
         var result: [HistoryMetric: MetricStats] = [:]
 
-        func add(_ metric: HistoryMetric, value: (MetricSample) -> Double?, low: (MetricSample) -> Double?, high: (MetricSample) -> Double?) {
+        func add(_ metric: HistoryMetric, seconds: (MetricSample) -> Double = { $0.coveredSeconds }, value: (MetricSample) -> Double?, low: (MetricSample) -> Double?, high: (MetricSample) -> Double?) {
             var weight = 0.0, sum = 0.0
             var minimum = Double.infinity, maximum = -Double.infinity
             var latest: Double?
             for sample in samples {
                 guard let current = value(sample) else { continue }
-                let seconds = Double(max(sample.resolution, 1))
-                weight += seconds
-                sum += current * seconds
+                let covered = max(seconds(sample), 1)
+                weight += covered
+                sum += current * covered
                 minimum = min(minimum, low(sample) ?? current)
                 maximum = max(maximum, high(sample) ?? current)
                 latest = current
@@ -160,15 +161,15 @@ nonisolated enum HistoryLoader {
 
         add(.cpu, value: { $0.cpuUsage }, low: { $0.cpuMin }, high: { $0.cpuMax })
         add(.memory, value: { Double($0.memoryUsed) }, low: { _ in nil }, high: { _ in nil })
-        add(.power, value: { $0.powerWatts }, low: { $0.powerMin }, high: { $0.powerMax })
+        add(.power, seconds: { $0.powerCoveredSeconds }, value: { $0.powerWatts }, low: { $0.powerMin }, high: { $0.powerMax })
         add(.disk, value: { Double($0.diskUsed) }, low: { _ in nil }, high: { _ in nil })
         return result
     }
 
     // MARK: - Energy
 
-    /// Sums power into energy: each sample's watts times the seconds it covers, split into the
-    /// bars of the energy chart. Sleeps are clipped to the visible time span.
+    /// Sums power into energy: each sample's watts times the seconds power was measured, split into the
+    /// bars of the energy chart by the sample's time slot. Sleeps are clipped to the visible time span.
     private static func addEnergy(to snapshot: inout HistorySnapshot, samples: [MetricSample]) {
         let domain = snapshot.domain
         let granularity = EnergyGranularity.forSpan(domain.upperBound.timeIntervalSince(domain.lowerBound))
@@ -206,11 +207,11 @@ nonisolated enum HistoryLoader {
 
         for sample in samples {
             guard let watts = sample.powerWatts else { continue }
-            let seconds = Double(sample.resolution)
+            let seconds = sample.powerCoveredSeconds
             let wattHours = watts * seconds / 3600
             summary.awakeWattHours += wattHours
             summary.awakeSeconds += seconds
-            distribute(from: sample.timestamp, to: sample.timestamp.addingTimeInterval(seconds), wattHours: wattHours, asleep: false)
+            distribute(from: sample.timestamp, to: sample.timestamp.addingTimeInterval(Double(sample.resolution)), wattHours: wattHours, asleep: false)
         }
 
         for period in snapshot.sleepPeriods {
