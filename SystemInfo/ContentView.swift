@@ -217,6 +217,8 @@ private struct SplitBar: View {
                         .frame(width: part.fraction > 0 ? max(geometry.size.width * part.fraction, Self.minimumPartWidth) : 0)
                 }
             }
+            // Rounds the end of the filled part, like the other bars.
+            .clipShape(.capsule)
             .frame(width: geometry.size.width, alignment: .leading)
             .background(.quaternary)
             .clipShape(.capsule)
