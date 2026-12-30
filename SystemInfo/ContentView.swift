@@ -23,6 +23,9 @@ struct ContentView: View {
     @AppStorage(MenuBarSettingsKey.showPower) private var showPower = true
     @AppStorage(MenuBarSettingsKey.compact) private var compact = false
 
+    @AppStorage(TopProgramsMetric.storageKey) private var topProgramsMetric = TopProgramsMetric.cpu
+
+    @State private var topPrograms = TopPrograms()
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var launchAtLoginError: String?
 
@@ -66,6 +69,12 @@ struct ContentView: View {
                 fraction: nil,
                 detail: monitor.powerWatts.map(formattedPower) ?? "Not available"
             )
+
+            Divider()
+
+            TopProgramsList(programs: topPrograms.programs(for: topProgramsMetric), metric: $topProgramsMetric)
+                // Only measured while the panel is open.
+                .task { await topPrograms.run() }
 
             Divider()
 
@@ -193,6 +202,63 @@ private struct UsageRow: View {
                     .monospacedDigit()
             }
         }
+    }
+}
+
+/// The programs that currently use the most CPU or GPU.
+private struct TopProgramsList: View {
+    /// `nil` while the first measurement is running.
+    let programs: [ProgramUsage]?
+    @Binding var metric: TopProgramsMetric
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Top \(TopPrograms.count) Programs")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Picker("Sort Programs By", selection: $metric) {
+                    ForEach(TopProgramsMetric.allCases) { metric in
+                        Text(metric.title).tag(metric)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+            }
+
+            // Always as tall as a full list, so the panel doesn't jump.
+            ForEach(0..<TopPrograms.count, id: \.self) { index in
+                if let programs, index < programs.count {
+                    row(programs[index])
+                } else {
+                    Text(index == 0 ? (programs == nil ? "Measuring…" : "No activity") : " ")
+                        .foregroundStyle(.secondary)
+                        .frame(height: 16)
+                }
+            }
+        }
+        .help(metric == .cpu
+            ? "Share of all CPU cores. macOS doesn't reveal the CPU usage of system processes, so they aren't listed."
+            : "Share of the GPU's time.")
+    }
+
+    private func row(_ program: ProgramUsage) -> some View {
+        HStack(spacing: 6) {
+            Image(nsImage: program.icon)
+                .resizable()
+                .frame(width: 16, height: 16)
+                .accessibilityHidden(true)
+            Text(program.name)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer()
+            Text(program.usage.formatted(.percent.precision(.fractionLength(1))))
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        }
+        .frame(height: 16)
     }
 }
 

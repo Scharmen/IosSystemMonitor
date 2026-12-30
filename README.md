@@ -16,6 +16,8 @@ SystemInfo is a small Mac app that lives in your menu bar. It shows **CPU, GPU, 
 
 **Click the menu bar item** to see all values with progress bars, how much of the used RAM belongs to the CPU (apps and system) and how much to the GPU, the menu bar settings, and the **Show History…** button.
 
+**Top 5 programs:** the panel lists the five programs that use the most **CPU** or **GPU** right now. An app and its helper processes count as one program.
+
 **History window**
 - One toolbar sets the time span for everything: **1 hour, 24 hours, 7 days, 30 days, 1 year or everything**, with arrows to step back and forward in time
 - **Overview:** cards with the key values (CPU, memory, power, energy and cost, disk, time asleep) and charts for CPU, power and memory
@@ -42,6 +44,7 @@ SystemInfo is a small Mac app that lives in your menu bar. It shows **CPU, GPU, 
 - macOS 27 or later
 - **Power values** need a Mac that reports its power consumption to macOS. This works on current Apple silicon Macs, including **desktops without a battery** such as the Mac mini. On Macs that don't report it, the power value simply shows "Not available"; everything else works as usual.
 - **GPU values** (usage and memory) come from the graphics driver. If it doesn't report them, the panel shows "Not available". They are live only and not part of the history.
+- **Top 5 programs:** 100% means all CPU cores together (Activity Monitor counts each core as 100%). macOS doesn't reveal the CPU usage of system processes such as WindowServer, so they are missing from the CPU list; the GPU list includes them. There is no memory list, because sandboxed apps can't read how much memory other programs really use.
 
 ---
 
@@ -131,6 +134,7 @@ The files are written to the `dist/` folder.
 | File | Purpose |
 |---|---|
 | `SystemMonitor.swift` | Reads CPU, GPU, memory, disk and power from macOS |
+| `TopPrograms.swift` | Finds the programs that use the most CPU and GPU |
 | `HistoryRecorder.swift` | Saves values every 30 seconds, condenses old data, tracks sleep |
 | `MetricSample.swift` | The data model for one stored value (SwiftData) |
 | `History/HistoryView.swift` | The history window: sidebar, toolbar and time span |
