@@ -77,6 +77,8 @@ xattr -dr com.apple.quarantine /Applications/SystemInfo.app
 
 Tick **Start at Login** in the panel. Untick it to remove SystemInfo from your login items again. You can also manage it in **System Settings → General → Login Items**.
 
+The **?** next to it explains how it works. If macOS refuses (*"Operation not permitted"*), the panel shows what to do. You can always add SystemInfo yourself: in **System Settings → General → Login Items**, click **+** under *Open at Login* and choose SystemInfo.
+
 ---
 
 ## Using SystemInfo
@@ -128,6 +130,8 @@ To create the installable DMG and ZIP yourself:
 ```bash
 ./scripts/build-release.sh
 ```
+
+The script signs with your **Developer ID Application** or **Apple Development** certificate if you have one, so that macOS recognizes a new version as the same app. The certificate's name is readable in the finished app. To sign without a certificate, run it with `SIGN_IDENTITY=-`; **Start at Login** can then fail after an update.
 
 The files are written to the `dist/` folder.
 
