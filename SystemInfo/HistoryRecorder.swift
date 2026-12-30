@@ -81,6 +81,8 @@ final class HistoryRecorder {
     let container: ModelContainer
     /// Records the top programs, in a separate database.
     let programs = ProgramRecorder()
+    /// Records when the Mac was started and how long it ran, in a separate database.
+    let uptime = UptimeRecorder()
 
     /// `true` while recording is paused because free disk space is low.
     private(set) var isPausedForLowDiskSpace = false
@@ -144,6 +146,7 @@ final class HistoryRecorder {
             MainActor.assumeIsolated {
                 self?.flush()
                 self?.programs.save()
+                self?.uptime.update()
             }
         }
 
@@ -167,6 +170,7 @@ final class HistoryRecorder {
         flush()
         programs.save()
         programs.isPaused = true
+        uptime.update()
         sleepStart = .now
         telemetryBeforeSleep = monitor.readPowerTelemetry()
     }
@@ -257,6 +261,7 @@ final class HistoryRecorder {
         isPausedForLowDiskSpace = last.diskTotal - last.diskUsed < Self.minimumFreeDiskSpace
         programs.isPaused = isPausedForLowDiskSpace
         guard !isPausedForLowDiskSpace else { return }
+        uptime.update()
 
         func mean(_ value: (SystemMonitor.Snapshot) -> Double) -> Double {
             pending.reduce(0) { $0 + value($1) } / Double(pending.count)
@@ -298,6 +303,7 @@ final class HistoryRecorder {
         }
 
         programs.performMaintenance(deletingBefore: cutoff, now: now)
+        uptime.performMaintenance(deletingBefore: cutoff)
 
         enforceSampleLimit()
         try? context.save()
@@ -306,6 +312,7 @@ final class HistoryRecorder {
 
     func clearHistory() {
         programs.clear()
+        uptime.clear()
         try? context.delete(model: MetricSample.self)
         try? context.save()
         refreshStorageInfo()
@@ -342,7 +349,7 @@ final class HistoryRecorder {
         sampleCount = (try? context.fetchCount(FetchDescriptor<MetricSample>())) ?? 0
 
         // SQLite keeps data in the main file plus write-ahead log files next to it.
-        let files = [container, programs.container]
+        let files = [container, programs.container, uptime.container]
             .compactMap { $0.configurations.first?.url.path(percentEncoded: false) }
             .flatMap { [$0, $0 + "-wal", $0 + "-shm"] }
         storeSize = files.reduce(0) { total, path in

@@ -97,6 +97,17 @@ enum DemoData {
         try context.save()
     }
 
+    /// Adds a few made-up runs that ended before the Mac was really started.
+    static func addUptime(to context: ModelContext) throws {
+        var end = (SystemMonitor.readBootTime() ?? .now).addingTimeInterval(-120)
+        for days in [2.4, 0.3, 11.6, 6.1, 19.8] {
+            let start = end.addingTimeInterval(-days * 86_400)
+            context.insert(UptimeSession(start: start, lastSeen: end))
+            end = start.addingTimeInterval(-120)
+        }
+        try context.save()
+    }
+
     /// An in-memory database filled with 60 days of made-up history.
     static func makeContainer() throws -> ModelContainer {
         let container = try ModelContainer(for: MetricSample.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))

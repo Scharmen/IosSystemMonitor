@@ -67,6 +67,14 @@ struct ContentView: View {
                 detail: monitor.powerWatts.map(formattedPower) ?? "Not available"
             )
 
+            UsageRow(
+                title: "Uptime",
+                systemImage: "power",
+                fraction: nil,
+                detail: monitor.uptime.map(formattedUptime) ?? "Not available"
+            )
+            .help(monitor.bootTime.map { "Your Mac has been running since \($0.formatted(date: .abbreviated, time: .shortened)), including sleep." } ?? "")
+
             Divider()
 
             TopProgramsList(programs: topPrograms.programs(for: topProgramsMetric), metric: $topProgramsMetric)

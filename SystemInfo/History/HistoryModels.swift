@@ -71,6 +71,17 @@ nonisolated struct SleepPeriod: Identifiable, Sendable {
     }
 }
 
+/// A time span from starting the Mac to shutting it down.
+nonisolated struct UptimePeriod: Identifiable, Sendable {
+    var id: Date { start }
+    let start: Date
+    /// The last time the Mac was seen running, or the present for the current run.
+    let end: Date
+    let isCurrent: Bool
+
+    var duration: TimeInterval { end.timeIntervalSince(start) }
+}
+
 /// A chart-ready value, combined from one or more stored samples.
 nonisolated struct HistoryPoint: Identifiable, Sendable {
     var id: Date { date }
@@ -255,6 +266,8 @@ nonisolated struct HistorySnapshot: Sendable {
     var earliest: Date?
     var points: [HistoryPoint] = []
     var sleepPeriods: [SleepPeriod] = []
+    /// The runs of the Mac that overlap the time span, oldest first.
+    var uptimePeriods: [UptimePeriod] = []
     /// How many seconds each chart point represents.
     var pointDuration: TimeInterval = 30
     var stats: [HistoryMetric: MetricStats] = [:]
@@ -313,6 +326,11 @@ nonisolated func formattedEnergy(_ wattHours: Double) -> String {
 nonisolated func formattedCost(wattHours: Double, pricePerKWh: Double) -> String {
     let currency = Locale.current.currency?.identifier ?? "EUR"
     return (wattHours / 1000 * pricePerKWh).formatted(.currency(code: currency))
+}
+
+/// Formats an uptime like "3 days, 4 hours".
+nonisolated func formattedUptime(_ seconds: TimeInterval) -> String {
+    Duration.seconds(seconds).formatted(.units(allowed: [.days, .hours, .minutes], width: .wide, maximumUnitCount: 2))
 }
 
 /// Formats a length of time like "15 minutes" or "2 hours, 30 minutes".
