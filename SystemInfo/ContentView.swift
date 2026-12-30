@@ -16,6 +16,7 @@ struct ContentView: View {
     @Environment(\.openSettings) private var openSettings
 
     @AppStorage(MenuBarSettingsKey.showCPU) private var showCPU = true
+    @AppStorage(MenuBarSettingsKey.showGPU) private var showGPU = false
     @AppStorage(MenuBarSettingsKey.showMemory) private var showMemory = true
     @AppStorage(MenuBarSettingsKey.memoryStyle) private var memoryStyle = MemoryDisplayStyle.percentage
     @AppStorage(MenuBarSettingsKey.showDisk) private var showDisk = false
@@ -38,10 +39,18 @@ struct ContentView: View {
             )
 
             UsageRow(
+                title: "GPU",
+                systemImage: "square.3.layers.3d",
+                fraction: monitor.gpuUsage,
+                detail: monitor.gpuUsage?.formatted(.percent.precision(.fractionLength(0))) ?? "Not available"
+            )
+
+            UsageRow(
                 title: "Memory",
                 systemImage: "memorychip",
                 fraction: fraction(monitor.memoryUsed, of: monitor.memoryTotal),
-                detail: "\(monitor.memoryUsed.formatted(.byteCount(style: .memory))) of \(monitor.memoryTotal.formatted(.byteCount(style: .memory))) · \(MemoryDisplayStyle.available.format(used: monitor.memoryUsed, total: monitor.memoryTotal))"
+                detail: "\(monitor.memoryUsed.formatted(.byteCount(style: .memory))) of \(monitor.memoryTotal.formatted(.byteCount(style: .memory))) · \(MemoryDisplayStyle.available.format(used: monitor.memoryUsed, total: monitor.memoryTotal))",
+                footnote: memorySplit
             )
 
             UsageRow(
@@ -66,6 +75,8 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
 
                 Toggle("CPU", isOn: $showCPU)
+                Toggle("GPU", isOn: $showGPU)
+                    .disabled(monitor.gpuUsage == nil)
                 HStack {
                     Toggle("RAM", isOn: $showMemory)
                     Spacer()
@@ -143,6 +154,12 @@ struct ContentView: View {
         )
     }
 
+    /// How the used memory is divided between the CPU (apps and system) and the GPU.
+    private var memorySplit: String? {
+        guard let cpu = monitor.cpuMemoryUsed, let gpu = monitor.gpuMemoryUsed else { return nil }
+        return "CPU \(cpu.formatted(.byteCount(style: .memory))) · GPU \(gpu.formatted(.byteCount(style: .memory)))"
+    }
+
     private func fraction(_ value: Int64, of total: Int64) -> Double {
         total > 0 ? min(max(Double(value) / Double(total), 0), 1) : 0
     }
@@ -154,6 +171,8 @@ private struct UsageRow: View {
     /// Fill level of the progress bar; pass `nil` for values without a natural maximum.
     let fraction: Double?
     let detail: String
+    /// Extra line below the progress bar.
+    var footnote: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -166,6 +185,12 @@ private struct UsageRow: View {
             }
             if let fraction {
                 ProgressView(value: fraction)
+            }
+            if let footnote {
+                Text(footnote)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
             }
         }
     }

@@ -10,6 +10,7 @@ struct MenuBarLabel: View {
     let monitor: SystemMonitor
 
     @AppStorage(MenuBarSettingsKey.showCPU) private var showCPU = true
+    @AppStorage(MenuBarSettingsKey.showGPU) private var showGPU = false
     @AppStorage(MenuBarSettingsKey.showMemory) private var showMemory = true
     @AppStorage(MenuBarSettingsKey.memoryStyle) private var memoryStyle = MemoryDisplayStyle.percentage
     @AppStorage(MenuBarSettingsKey.showDisk) private var showDisk = false
@@ -45,6 +46,9 @@ struct MenuBarLabel: View {
         var segments: [MenuBarSegment] = []
         if showCPU {
             segments.append(MenuBarSegment(symbol: "cpu", label: "CPU", text: monitor.cpuUsage.formatted(.percent.precision(.fractionLength(0)))))
+        }
+        if showGPU, let gpuUsage = monitor.gpuUsage {
+            segments.append(MenuBarSegment(symbol: "square.3.layers.3d", label: "GPU", text: gpuUsage.formatted(.percent.precision(.fractionLength(0)))))
         }
         if showMemory {
             segments.append(MenuBarSegment(symbol: "memorychip", label: "RAM", text: memoryStyle.format(used: monitor.memoryUsed, total: monitor.memoryTotal)))
