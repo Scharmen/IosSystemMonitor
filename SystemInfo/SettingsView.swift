@@ -26,6 +26,9 @@ struct SettingsView: View {
     @State private var isConfirmingYears = false
     @State private var isConfirmingClear = false
 
+    /// The App Store requires a link to the policy inside the app. Keep the file at this address.
+    private static let privacyPolicy = URL(string: "https://github.com/Scharmen/IosSystemMonitor/blob/main/PRIVACY.md")!
+
     var body: some View {
         Form {
             Section {
@@ -115,6 +118,12 @@ struct SettingsView: View {
                 Text("History Storage")
             } footer: {
                 Text("To keep storage small, older data is condensed automatically: 30-second values for the last 7 days, 15-minute averages up to 90 days, and hourly averages beyond that. Recording pauses when less than 1 GB of disk space is free.")
+            }
+
+            Section {
+                Link("Privacy Policy", destination: Self.privacyPolicy)
+            } footer: {
+                Text("Everything SystemInfo records stays on your Mac.")
             }
         }
         .formStyle(.grouped)
