@@ -1,15 +1,36 @@
 #!/bin/bash
 # Builds SystemInfo in Release mode and packages it as a DMG and a ZIP in ./dist.
 #
-# The app is signed "ad hoc" (no Apple Developer ID), so it runs on any Mac but macOS
-# will ask for confirmation the first time it's opened. See README.md → Installation.
+# Signs with a Developer ID or Apple Development certificate if there is one, otherwise "ad hoc".
+# An ad hoc signature is different for every build, so macOS can fail to recognize an update as the
+# same app, for example when it should start at login. Set SIGN_IDENTITY to choose the identity yourself ("-" = ad hoc).
+#
+# The app isn't notarized, so macOS asks for confirmation the first time it's opened.
+# See README.md → Installation.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 VERSION=$(xcodebuild -project SystemInfo.xcodeproj -target SystemInfo -configuration Release -showBuildSettings 2>/dev/null \
     | awk '/ MARKETING_VERSION / { print $3 }')
-echo "Building SystemInfo ${VERSION}..."
+
+if [[ -z "${SIGN_IDENTITY:-}" ]]; then
+    IDENTITIES=$(security find-identity -v -p codesigning)
+    SIGN_IDENTITY="-"
+    for KIND in "Developer ID Application" "Apple Development"; do
+        if [[ "$IDENTITIES" == *"\"$KIND:"* ]]; then
+            SIGN_IDENTITY="$KIND"
+            break
+        fi
+    done
+fi
+SIGNING=(CODE_SIGN_IDENTITY="$SIGN_IDENTITY" CODE_SIGN_STYLE=Manual)
+# With a certificate, the team comes from the project.
+if [[ "$SIGN_IDENTITY" == "-" ]]; then
+    SIGNING+=(DEVELOPMENT_TEAM="")
+fi
+
+echo "Building SystemInfo ${VERSION}, signed with: ${SIGN_IDENTITY}"
 
 rm -rf build dist
 xcodebuild \
@@ -18,9 +39,7 @@ xcodebuild \
     -configuration Release \
     -destination "generic/platform=macOS" \
     -derivedDataPath build \
-    CODE_SIGN_IDENTITY="-" \
-    CODE_SIGN_STYLE=Manual \
-    DEVELOPMENT_TEAM="" \
+    "${SIGNING[@]}" \
     build | tail -n 3
 
 APP="build/Build/Products/Release/SystemInfo.app"

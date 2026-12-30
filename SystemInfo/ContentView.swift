@@ -5,7 +5,6 @@
 //  Created by Kevin Krämer on 10/16/26.
 //
 
-import ServiceManagement
 import SwiftUI
 
 /// The popover shown when clicking the menu bar item.
@@ -26,8 +25,6 @@ struct ContentView: View {
     @AppStorage(TopProgramsMetric.storageKey) private var topProgramsMetric = TopProgramsMetric.cpu
 
     @State private var topPrograms = TopPrograms()
-    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
-    @State private var launchAtLoginError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -107,15 +104,7 @@ struct ContentView: View {
 
             Divider()
 
-            VStack(alignment: .leading, spacing: 4) {
-                Toggle("Start at Login", isOn: launchAtLoginBinding)
-                if let launchAtLoginError {
-                    Text(launchAtLoginError)
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                }
-            }
-            .onAppear { launchAtLogin = SMAppService.mainApp.status == .enabled }
+            LoginItemRow()
 
             Divider()
 
@@ -141,26 +130,6 @@ struct ContentView: View {
     private func showSettings() {
         openSettings()
         AppWindows.bringToFront(AppWindows.settingsIdentifier)
-    }
-
-    /// Registers or removes the app as a login item; the toggle always reflects the real system state.
-    private var launchAtLoginBinding: Binding<Bool> {
-        Binding(
-            get: { launchAtLogin },
-            set: { enable in
-                do {
-                    if enable {
-                        try SMAppService.mainApp.register()
-                    } else {
-                        try SMAppService.mainApp.unregister()
-                    }
-                    launchAtLoginError = nil
-                } catch {
-                    launchAtLoginError = error.localizedDescription
-                }
-                launchAtLogin = SMAppService.mainApp.status == .enabled
-            }
-        )
     }
 
     /// How the used memory is divided between the CPU (apps and system) and the GPU.
