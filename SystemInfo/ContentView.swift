@@ -132,13 +132,16 @@ struct ContentView: View {
         AppWindows.bringToFront(AppWindows.settingsIdentifier)
     }
 
+    /// A muted turquoise that goes with the blue of the other bars.
+    private static let gpuMemoryColor = Color(red: 0.31, green: 0.72, blue: 0.79)
+
     /// How the used memory is divided between the CPU (apps and system) and the GPU.
-    /// Both colors are shades of the accent color, so the bar matches the plain ones around it.
+    /// The CPU's part has the accent color, like the plain bars around it.
     private var memoryParts: [UsagePart] {
         guard let cpu = monitor.cpuMemoryUsed, let gpu = monitor.gpuMemoryUsed else { return [] }
         return [
             UsagePart(title: "CPU", color: .accentColor, fraction: fraction(cpu, of: monitor.memoryTotal), detail: cpu.formatted(.byteCount(style: .memory))),
-            UsagePart(title: "GPU", color: .accentColor.mix(with: .white, by: 0.45), fraction: fraction(gpu, of: monitor.memoryTotal), detail: gpu.formatted(.byteCount(style: .memory))),
+            UsagePart(title: "GPU", color: Self.gpuMemoryColor, fraction: fraction(gpu, of: monitor.memoryTotal), detail: gpu.formatted(.byteCount(style: .memory))),
         ]
     }
 
