@@ -75,9 +75,9 @@ xattr -dr com.apple.quarantine /Applications/SystemInfo.app
 
 ### Start automatically at login (optional)
 
-Tick **Start at Login** in the panel. Untick it to remove SystemInfo from your login items again. You can also manage it in **System Settings → General → Login Items**.
+Tick **Start at Login** in the panel. Untick it to remove SystemInfo from your login items again. You can also manage it in **System Settings → General → Login Items & Extensions**.
 
-The **?** next to it explains how it works. If macOS refuses (*"Operation not permitted"*), the panel shows what to do. You can always add SystemInfo yourself: in **System Settings → General → Login Items**, click **+** under *Open at Login* and choose SystemInfo.
+The **?** next to it explains how it works. If macOS refuses (*"Operation not permitted"*), the panel shows what to do. You can also add SystemInfo yourself: in **System Settings → General → Login Items & Extensions**, click **+** under *Open at Login* and choose SystemInfo.
 
 ---
 

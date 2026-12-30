@@ -80,8 +80,8 @@ enum LoginItemGuide: Equatable {
     case moveToApplications
     /// The login item was switched off in System Settings, so only the user can switch it on again.
     case allowInSettings
-    /// macOS refused the request. This happens when the app isn't signed with a certificate and was
-    /// replaced by another build: macOS then no longer recognizes it. Adding it by hand still works.
+    /// macOS refused the request. Seen when the signature of an ad hoc signed build didn't match the
+    /// one macOS had stored for the app. System Settings offers another way to add it.
     case addManually(reason: String?)
     case removeManually(reason: String?)
 
@@ -108,7 +108,7 @@ enum LoginItemGuide: Equatable {
             [
                 "Tick the box, and SystemInfo opens by itself each time you log in to your Mac.",
                 "Untick it to stop that. Nothing else changes.",
-                "You can also manage it in System Settings, under General → Login Items.",
+                "You can also manage it in System Settings, under General → Login Items & Extensions.",
             ]
         case .moveToApplications:
             [

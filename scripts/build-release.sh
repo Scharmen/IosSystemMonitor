@@ -2,8 +2,8 @@
 # Builds SystemInfo in Release mode and packages it as a DMG and a ZIP in ./dist.
 #
 # Signs with a Developer ID or Apple Development certificate if there is one, otherwise "ad hoc".
-# An ad hoc signature is different for every build. macOS then takes an update for another app and
-# refuses to let it start at login. Set SIGN_IDENTITY to choose the identity yourself ("-" = ad hoc).
+# An ad hoc signature is different for every build, so macOS can fail to recognize an update as the
+# same app, for example when it should start at login. Set SIGN_IDENTITY to choose the identity yourself ("-" = ad hoc).
 #
 # The app isn't notarized, so macOS asks for confirmation the first time it's opened.
 # See README.md → Installation.
