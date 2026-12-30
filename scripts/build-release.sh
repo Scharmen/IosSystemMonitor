@@ -55,7 +55,7 @@ cp -R "$APP" dist/dmg/
 ln -s /Applications dist/dmg/Applications
 cp scripts/assets/SystemInfo.icns dist/dmg/.VolumeIcon.icns
 tiffutil -cathidpicheck scripts/assets/dmg-background.png scripts/assets/dmg-background@2x.png \
-    -out dist/dmg/.background.tiff 2>/dev/null
+   -out dist/dmg/.background.tiff
 hdiutil create -quiet -volname "SystemInfo $VERSION" -srcfolder dist/dmg -ov -format UDRW dist/rw.dmg
 MOUNT=$(hdiutil attach -nobrowse dist/rw.dmg | awk -F'\t' '/\/Volumes\// { print $NF }')
 SetFile -a C "$MOUNT"
