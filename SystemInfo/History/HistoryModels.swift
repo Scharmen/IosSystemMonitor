@@ -241,6 +241,13 @@ nonisolated struct EnergySummary: Sendable {
     var asleepAverageWatts: Double? { asleepSeconds > 0 ? asleepWattHours / (asleepSeconds / 3600) : nil }
 }
 
+/// The top programs in the visible time span.
+nonisolated struct ProgramHistory: Sendable {
+    let cpu: [ProgramShare]
+    let gpu: [ProgramShare]
+    let recordedSeconds: TimeInterval
+}
+
 /// Everything the history window shows for one time span. Built by `HistoryLoader`.
 nonisolated struct HistorySnapshot: Sendable {
     var domain: ClosedRange<Date>
@@ -255,6 +262,8 @@ nonisolated struct HistorySnapshot: Sendable {
     var energy: EnergySummary?
     var energyBars: [EnergyBar] = []
     var energyGranularity = EnergyGranularity.hour
+    /// `nil` if no programs were recorded in the time span.
+    var programs: ProgramHistory?
     /// Disk usage at the start of the time span, to show how much it changed.
     var diskUsedAtStart: Int64?
     var diskUsedLatest: Int64?

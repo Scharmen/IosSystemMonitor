@@ -19,7 +19,7 @@ nonisolated enum HistoryLoader {
     static let maxChartPoints = 500
 
     @concurrent
-    static func load(_ request: HistoryRequest, container: ModelContainer) async -> HistorySnapshot {
+    static func load(_ request: HistoryRequest, container: ModelContainer, programContainer: ModelContainer) async -> HistorySnapshot {
         let context = ModelContext(container)
         let now = Date.now
 
@@ -70,7 +70,37 @@ nonisolated enum HistoryLoader {
         snapshot.diskTotal = samples.last?.diskTotal
 
         addEnergy(to: &snapshot, samples: samples)
+        snapshot.programs = programs(in: domain, container: programContainer)
         return snapshot
+    }
+
+    // MARK: - Programs
+
+    /// Adds up the recorded programs. Entries that are only partly inside the time span count in part.
+    private static func programs(in domain: ClosedRange<Date>, container: ModelContainer) -> ProgramHistory? {
+        let start = domain.lowerBound
+        let end = domain.upperBound
+        // An entry can begin before the time span and still reach into it.
+        let earliestStart = start.addingTimeInterval(-Double(ProgramRecorder.longestResolution))
+        let descriptor = FetchDescriptor<ProgramSample>(
+            predicate: #Predicate { $0.timestamp > earliestStart && $0.timestamp < end }
+        )
+        var tally = ProgramTally()
+        for sample in (try? ModelContext(container).fetch(descriptor)) ?? [] {
+            let length = Double(sample.resolution)
+            let sampleEnd = sample.timestamp.addingTimeInterval(length)
+            let overlap = min(sampleEnd, end).timeIntervalSince(max(sample.timestamp, start))
+            guard overlap > 0 else { continue }
+            // The latest entry reaches into the future, but nothing in it lies after `end`.
+            let isLive = sampleEnd > .now && sample.timestamp >= start
+            tally.add(sample.tally, weight: isLive ? 1 : overlap / length)
+        }
+        guard tally.measuredSeconds > 0 else { return nil }
+        return ProgramHistory(
+            cpu: tally.top(TopPrograms.count, by: \.cpu),
+            gpu: tally.top(TopPrograms.count, by: \.gpu),
+            recordedSeconds: tally.measuredSeconds
+        )
     }
 
     // MARK: - Chart points

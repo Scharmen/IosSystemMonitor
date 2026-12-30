@@ -26,10 +26,12 @@ SystemInfo is a small Mac app that lives in your menu bar. It shows **CPU, GPU, 
 - The lighter band around each line shows the **lowest and highest value**, so short spikes stay visible even over long time spans
 - **Hide gaps:** squeezes out the time your Mac was asleep or off, so the charts only show recorded time (the gaps stay visible as narrow bands)
 - **Energy:** a bar chart of the energy used per hour, day or month, split into awake and asleep, with totals and cost for the selected time span
+- **Programs:** the five programs that used the most **CPU** and **GPU** in the selected time span, with their average share
 - **Sleep:** a sortable table of every sleep with when, how long, how much energy it used (Wh) and the average power
 
 **Small storage footprint**
 - The last **7 days** are kept in full detail (one value every 30 seconds)
+- **Programs** are recorded as the top ones per 5 minutes, condensed to hours after 7 days and to days after 90 days
 - After that, older data is automatically condensed into **15-minute** averages (up to 90 days), then **hourly** averages
 - **A whole year of history takes about 6 MB**, and every additional year a bit more than 1 MB
 - You choose how long history is kept: 1 day, 1 week, 1 month, 3 months, 1 year, **a custom number of years (1–50)** or unlimited
@@ -44,7 +46,7 @@ SystemInfo is a small Mac app that lives in your menu bar. It shows **CPU, GPU, 
 - macOS 27 or later
 - **Power values** need a Mac that reports its power consumption to macOS. This works on current Apple silicon Macs, including **desktops without a battery** such as the Mac mini. On Macs that don't report it, the power value simply shows "Not available"; everything else works as usual.
 - **GPU values** (usage and memory) come from the graphics driver. If it doesn't report them, the panel shows "Not available". They are live only and not part of the history.
-- **Top 5 programs:** 100% means all CPU cores together (Activity Monitor counts each core as 100%). macOS doesn't reveal the CPU usage of system processes such as WindowServer, so they are missing from the CPU list; the GPU list includes them. There is no memory list, because sandboxed apps can't read how much memory other programs really use.
+- **Top 5 programs:** 100% means all CPU cores together (Activity Monitor counts each core as 100%). macOS doesn't reveal the CPU usage of system processes such as WindowServer, so they are missing from the CPU list; the GPU list includes them. For the history, SystemInfo takes a reading every 10 seconds, so programs that run for only a few seconds can be missed. There is no memory list, because sandboxed apps can't read how much memory other programs really use.
 
 ---
 
@@ -135,13 +137,14 @@ The files are written to the `dist/` folder.
 |---|---|
 | `SystemMonitor.swift` | Reads CPU, GPU, memory, disk and power from macOS |
 | `TopPrograms.swift` | Finds the programs that use the most CPU and GPU |
+| `ProgramRecorder.swift`, `ProgramSample.swift` | Record which programs use the most CPU and GPU, in a separate database file |
 | `HistoryRecorder.swift` | Saves values every 30 seconds, condenses old data, tracks sleep |
 | `MetricSample.swift` | The data model for one stored value (SwiftData) |
 | `History/HistoryView.swift` | The history window: sidebar, toolbar and time span |
 | `History/HistoryStore.swift` | Which time span is shown; zooming, paging and panning |
 | `History/HistoryLoader.swift` | Reads the database in the background and prepares charts, totals and energy bars |
 | `History/HistoryModels.swift` | The value types the history window works with |
-| `History/OverviewPage.swift`, `EnergyPage.swift`, `SleepPage.swift` | The three pages of the history window |
+| `History/OverviewPage.swift`, `ProgramsPage.swift`, `EnergyPage.swift`, `SleepPage.swift` | The four pages of the history window |
 | `History/MetricChart.swift` | One chart with tooltip, zoom selection and min–max band |
 | `History/MouseTrackingView.swift` | Mouse position and dragging over a chart |
 | `History/GapTimeline.swift` | The squeezed time axis for "Hide gaps" |
