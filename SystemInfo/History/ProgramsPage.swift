@@ -20,7 +20,7 @@ struct ProgramsPage: View {
                 VStack(alignment: .leading, spacing: 24) {
                     HStack(alignment: .top, spacing: 16) {
                         list("CPU", systemImage: "cpu", tint: .blue, programs: programs.cpu)
-                        list("GPU", systemImage: "square.3.layers.3d", tint: .pink, programs: programs.gpu)
+                        list("GPU", systemImage: "square.3.layers.3d", tint: .gpu, programs: programs.gpu)
                     }
                     notes(snapshot, recordedSeconds: programs.recordedSeconds)
                 }

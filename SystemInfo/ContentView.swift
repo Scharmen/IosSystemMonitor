@@ -7,6 +7,11 @@
 
 import SwiftUI
 
+extension Color {
+    /// Marks GPU values: a muted turquoise that goes with the blue used for the CPU.
+    static let gpu = Color(red: 0.31, green: 0.72, blue: 0.79)
+}
+
 /// The popover shown when clicking the menu bar item.
 struct ContentView: View {
     let monitor: SystemMonitor
@@ -132,16 +137,13 @@ struct ContentView: View {
         AppWindows.bringToFront(AppWindows.settingsIdentifier)
     }
 
-    /// A muted turquoise that goes with the blue of the other bars.
-    private static let gpuMemoryColor = Color(red: 0.31, green: 0.72, blue: 0.79)
-
     /// How the used memory is divided between the CPU (apps and system) and the GPU.
     /// The CPU's part has the accent color, like the plain bars around it.
     private var memoryParts: [UsagePart] {
         guard let cpu = monitor.cpuMemoryUsed, let gpu = monitor.gpuMemoryUsed else { return [] }
         return [
             UsagePart(title: "CPU", color: .accentColor, fraction: fraction(cpu, of: monitor.memoryTotal), detail: cpu.formatted(.byteCount(style: .memory))),
-            UsagePart(title: "GPU", color: Self.gpuMemoryColor, fraction: fraction(gpu, of: monitor.memoryTotal), detail: gpu.formatted(.byteCount(style: .memory))),
+            UsagePart(title: "GPU", color: .gpu, fraction: fraction(gpu, of: monitor.memoryTotal), detail: gpu.formatted(.byteCount(style: .memory))),
         ]
     }
 
