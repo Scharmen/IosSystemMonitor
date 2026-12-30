@@ -8,6 +8,7 @@ import Foundation
 /// `UserDefaults` keys for choosing which values appear directly in the menu bar.
 enum MenuBarSettingsKey {
     static let showCPU = "menuBar.showCPU"
+    static let showGPU = "menuBar.showGPU"
     static let showMemory = "menuBar.showMemory"
     static let memoryStyle = "menuBar.memoryStyle"
     static let showDisk = "menuBar.showDisk"

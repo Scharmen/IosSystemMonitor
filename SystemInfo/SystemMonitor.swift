@@ -7,13 +7,20 @@ import Foundation
 import Darwin
 import IOKit
 
-/// Periodically samples CPU, memory, disk, and power usage from the system.
+/// Periodically samples CPU, GPU, memory, disk, and power usage from the system.
 @Observable
 @MainActor
 final class SystemMonitor {
     /// CPU usage across all cores, in the range 0...1.
     private(set) var cpuUsage: Double = 0
+    /// GPU usage in the range 0...1, or `nil` if the graphics driver doesn't report it.
+    private(set) var gpuUsage: Double?
     private(set) var memoryUsed: Int64 = 0
+    /// The part of `memoryUsed` the GPU is using, or `nil` if the graphics driver doesn't report it.
+    /// Apple silicon has no separate graphics memory: CPU and GPU share the same RAM.
+    private(set) var gpuMemoryUsed: Int64?
+    /// Everything in `memoryUsed` that isn't used by the GPU, i.e. apps and the system.
+    var cpuMemoryUsed: Int64? { gpuMemoryUsed.map { memoryUsed - $0 } }
     let memoryTotal = Int64(ProcessInfo.processInfo.physicalMemory)
     private(set) var diskUsed: Int64 = 0
     private(set) var diskTotal: Int64 = 0
@@ -52,6 +59,7 @@ final class SystemMonitor {
         let hasCPUBaseline = previousTicks != nil
         updateCPU()
         updateMemory()
+        updateGPU()
         updateDisk()
         updatePower()
 
@@ -109,6 +117,28 @@ final class SystemMonitor {
         let appPages = Int64(stats.internal_page_count) - Int64(stats.purgeable_count)
         let usedPages = appPages + Int64(stats.wire_count) + Int64(stats.compressor_page_count)
         memoryUsed = usedPages * pageSize
+    }
+
+    // MARK: - GPU
+
+    /// Reads the graphics driver's own statistics. Must run after `updateMemory()`, because the
+    /// GPU's share is limited to the total measured there (the two are read at slightly different times).
+    private func updateGPU() {
+        let statistics = readGPUStatistics()
+        gpuUsage = (statistics?["Device Utilization %"] as? NSNumber)
+            .map { min(max($0.doubleValue / 100, 0), 1) }
+        gpuMemoryUsed = (statistics?["In use system memory"] as? NSNumber)
+            .map { min(max($0.int64Value, 0), memoryUsed) }
+    }
+
+    /// The key names aren't documented by Apple, so callers must handle missing values.
+    private func readGPUStatistics() -> [String: Any]? {
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOAccelerator"))
+        guard service != IO_OBJECT_NULL else { return nil }
+        defer { IOObjectRelease(service) }
+
+        return IORegistryEntryCreateCFProperty(service, "PerformanceStatistics" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? [String: Any]
     }
 
     // MARK: - Disk

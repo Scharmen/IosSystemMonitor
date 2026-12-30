@@ -1,6 +1,6 @@
 # SystemInfo – System Monitor for the macOS Menu Bar
 
-SystemInfo is a small Mac app that lives in your menu bar. It shows **CPU, RAM, disk and power consumption** at a glance and keeps a **history**, so you can see how these values change over time, including how much energy your Mac uses while it sleeps.
+SystemInfo is a small Mac app that lives in your menu bar. It shows **CPU, GPU, RAM, disk and power consumption** at a glance and keeps a **history**, so you can see how these values change over time, including how much energy your Mac uses while it sleeps.
 
 > **Status: Beta (v0.6).** Things work, but expect rough edges. Feedback and bug reports are welcome in [Issues](https://github.com/Scharmen/IosSystemMonitor/issues).
 
@@ -10,11 +10,11 @@ SystemInfo is a small Mac app that lives in your menu bar. It shows **CPU, RAM, 
 ## Features
 
 **In the menu bar**
-- Live values, updated every 2 seconds: ⚙️ CPU · 🧠 RAM · 💽 Disk · ⚡ Power (watts)
+- Live values, updated every 2 seconds: ⚙️ CPU · 🎮 GPU · 🧠 RAM · 💽 Disk · ⚡ Power (watts)
 - You choose what's shown: tick the values you want in the panel
 - RAM can be shown as **percentage**, **used**, **used / total** or **available**
 
-**Click the menu bar item** to see all values with progress bars, the menu bar settings, and the **Show History…** button.
+**Click the menu bar item** to see all values with progress bars, how much of the used RAM belongs to the CPU (apps and system) and how much to the GPU, the menu bar settings, and the **Show History…** button.
 
 **History window**
 - One toolbar sets the time span for everything: **1 hour, 24 hours, 7 days, 30 days, 1 year or everything**, with arrows to step back and forward in time
@@ -41,6 +41,7 @@ SystemInfo is a small Mac app that lives in your menu bar. It shows **CPU, RAM, 
 
 - macOS 27 or later
 - **Power values** need a Mac that reports its power consumption to macOS. This works on current Apple silicon Macs, including **desktops without a battery** such as the Mac mini. On Macs that don't report it, the power value simply shows "Not available"; everything else works as usual.
+- **GPU values** (usage and memory) come from the graphics driver. If it doesn't report them, the panel shows "Not available". They are live only and not part of the history.
 
 ---
 
@@ -78,7 +79,7 @@ Tick **Start at Login** in the panel. Untick it to remove SystemInfo from your l
 | What you want | How |
 |---|---|
 | See all values | Click the SystemInfo item in the menu bar |
-| Change what's in the menu bar | Tick or untick **CPU / RAM / Disk / Power** in the panel |
+| Change what's in the menu bar | Tick or untick **CPU / GPU / RAM / Disk / Power** in the panel |
 | Change how RAM is shown | Use the drop-down next to **RAM** |
 | Open the history | **Show History…** in the panel |
 | Look at a short time span in detail | Drag across any chart in the history; **Zoom Out** in the toolbar goes back |
@@ -129,7 +130,7 @@ The files are written to the `dist/` folder.
 
 | File | Purpose |
 |---|---|
-| `SystemMonitor.swift` | Reads CPU, memory, disk and power from macOS |
+| `SystemMonitor.swift` | Reads CPU, GPU, memory, disk and power from macOS |
 | `HistoryRecorder.swift` | Saves values every 30 seconds, condenses old data, tracks sleep |
 | `MetricSample.swift` | The data model for one stored value (SwiftData) |
 | `History/HistoryView.swift` | The history window: sidebar, toolbar and time span |
