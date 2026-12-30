@@ -7,6 +7,11 @@
 
 import SwiftUI
 
+extension Color {
+    /// Marks GPU values: a muted turquoise that goes with the blue used for the CPU.
+    static let gpu = Color(red: 0.31, green: 0.72, blue: 0.79)
+}
+
 /// The popover shown when clicking the menu bar item.
 struct ContentView: View {
     let monitor: SystemMonitor
@@ -50,7 +55,7 @@ struct ContentView: View {
                 systemImage: "memorychip",
                 fraction: fraction(monitor.memoryUsed, of: monitor.memoryTotal),
                 detail: "\(monitor.memoryUsed.formatted(.byteCount(style: .memory))) of \(monitor.memoryTotal.formatted(.byteCount(style: .memory))) · \(MemoryDisplayStyle.available.format(used: monitor.memoryUsed, total: monitor.memoryTotal))",
-                footnote: memorySplit
+                parts: memoryParts
             )
 
             UsageRow(
@@ -141,14 +146,29 @@ struct ContentView: View {
     }
 
     /// How the used memory is divided between the CPU (apps and system) and the GPU.
-    private var memorySplit: String? {
-        guard let cpu = monitor.cpuMemoryUsed, let gpu = monitor.gpuMemoryUsed else { return nil }
-        return "CPU \(cpu.formatted(.byteCount(style: .memory))) · GPU \(gpu.formatted(.byteCount(style: .memory)))"
+    /// The CPU's part has the accent color, like the plain bars around it.
+    private var memoryParts: [UsagePart] {
+        guard let cpu = monitor.cpuMemoryUsed, let gpu = monitor.gpuMemoryUsed else { return [] }
+        return [
+            UsagePart(title: "CPU", color: .accentColor, fraction: fraction(cpu, of: monitor.memoryTotal), detail: cpu.formatted(.byteCount(style: .memory))),
+            UsagePart(title: "GPU", color: .gpu, fraction: fraction(gpu, of: monitor.memoryTotal), detail: gpu.formatted(.byteCount(style: .memory))),
+        ]
     }
 
     private func fraction(_ value: Int64, of total: Int64) -> Double {
         total > 0 ? min(max(Double(value) / Double(total), 0), 1) : 0
     }
+}
+
+/// One colored section of a usage bar, e.g. the GPU's share of the memory.
+private struct UsagePart: Identifiable {
+    let title: String
+    let color: Color
+    /// Share of the whole bar, in the range 0...1.
+    let fraction: Double
+    let detail: String
+
+    var id: String { title }
 }
 
 private struct UsageRow: View {
@@ -157,8 +177,8 @@ private struct UsageRow: View {
     /// Fill level of the progress bar; pass `nil` for values without a natural maximum.
     let fraction: Double?
     let detail: String
-    /// Extra line below the progress bar.
-    var footnote: String?
+    /// Splits the filled part of the bar into colors, with a legend below. Empty for a plain bar.
+    var parts: [UsagePart] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -169,16 +189,57 @@ private struct UsageRow: View {
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
-            if let fraction {
+            if !parts.isEmpty {
+                SplitBar(parts: parts)
+                legend
+            } else if let fraction {
                 ProgressView(value: fraction)
             }
-            if let footnote {
-                Text(footnote)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+        }
+    }
+
+    private var legend: some View {
+        HStack(spacing: 12) {
+            ForEach(parts) { part in
+                HStack(spacing: 4) {
+                    Circle()
+                        .fill(part.color)
+                        .frame(width: 7, height: 7)
+                    Text("\(part.title) \(part.detail)")
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+                .accessibilityElement(children: .combine)
             }
         }
+        .font(.caption)
+    }
+}
+
+/// A progress bar whose filled part consists of several colors.
+private struct SplitBar: View {
+    let parts: [UsagePart]
+
+    /// Keeps very small parts visible.
+    private static let minimumPartWidth: CGFloat = 3
+
+    var body: some View {
+        GeometryReader { geometry in
+            HStack(spacing: 0) {
+                ForEach(parts) { part in
+                    part.color
+                        .frame(width: part.fraction > 0 ? max(geometry.size.width * part.fraction, Self.minimumPartWidth) : 0)
+                }
+            }
+            // Rounds the end of the filled part, like the other bars.
+            .clipShape(.capsule)
+            .frame(width: geometry.size.width, alignment: .leading)
+            .background(.quaternary)
+            .clipShape(.capsule)
+        }
+        .frame(height: 8)
+        // The legend below says the same in words.
+        .accessibilityHidden(true)
     }
 }
 

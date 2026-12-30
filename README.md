@@ -14,7 +14,7 @@ SystemInfo is a small Mac app that lives in your menu bar. It shows **CPU, GPU, 
 - You choose what's shown: tick the values you want in the panel
 - RAM can be shown as **percentage**, **used**, **used / total** or **available**
 
-**Click the menu bar item** to see all values with progress bars, how much of the used RAM belongs to the CPU (apps and system) and how much to the GPU, the menu bar settings, and the **Show History…** button.
+**Click the menu bar item** to see all values with progress bars, a two-colored memory bar that shows how much of the used RAM belongs to the CPU (apps and system, blue) and how much to the GPU (turquoise), the menu bar settings, and the **Show History…** button.
 
 **Uptime:** the panel shows how long your Mac has been running since it was last started, including sleep. Hover over it to see when that was.
 
