@@ -118,6 +118,19 @@ struct OverviewPage: View {
                     EmptyView()
                 }
             }
+
+            // The latest run in this time span, up to the end of the time span.
+            if let latest = snapshot.uptimePeriods.last {
+                MetricCard(
+                    title: "Uptime",
+                    systemImage: "power",
+                    tint: .teal,
+                    value: formattedUptime(min(latest.end, snapshot.domain.upperBound).timeIntervalSince(latest.start)),
+                    detail: "Since \(latest.start.formatted(date: .abbreviated, time: .shortened))"
+                ) {
+                    EmptyView()
+                }
+            }
         }
     }
 

@@ -16,11 +16,13 @@ SystemInfo is a small Mac app that lives in your menu bar. It shows **CPU, GPU, 
 
 **Click the menu bar item** to see all values with progress bars, a two-colored memory bar that shows how much of the used RAM belongs to the CPU (apps and system, blue) and how much to the GPU (turquoise), the menu bar settings, and the **Show History…** button.
 
+**Uptime:** the panel shows how long your Mac has been running since it was last started, including sleep. Hover over it to see when that was.
+
 **Top 5 programs:** the panel lists the five programs that use the most **CPU** or **GPU** right now. An app and its helper processes count as one program.
 
 **History window**
 - One toolbar sets the time span for everything: **1 hour, 24 hours, 7 days, 30 days, 1 year or everything**, with arrows to step back and forward in time
-- **Overview:** cards with the key values (CPU, memory, power, energy and cost, disk, time asleep) and charts for CPU, power and memory
+- **Overview:** cards with the key values (CPU, memory, power, energy and cost, disk, time asleep, uptime) and charts for CPU, power and memory
 - **Drag across a chart to zoom in**, down to individual 30-second values; **Zoom Out** goes back one step. Swipe sideways with two fingers to move through time
 - Hover over a chart to see the exact time and value right next to the mouse, on all charts at once
 - The lighter band around each line shows the **lowest and highest value**, so short spikes stay visible even over long time spans
@@ -28,6 +30,7 @@ SystemInfo is a small Mac app that lives in your menu bar. It shows **CPU, GPU, 
 - **Energy:** a bar chart of the energy used per hour, day or month, split into awake and asleep, with totals and cost for the selected time span
 - **Programs:** the five programs that used the most **CPU** and **GPU** in the selected time span, with their average share
 - **Sleep:** a sortable table of every sleep with when, how long, how much energy it used (Wh) and the average power
+- **Uptime:** a sortable table of every time your Mac was started, with how long it ran, plus the longest uptime. Recording begins with this version; earlier starts aren't known
 
 **Small storage footprint**
 - The last **7 days** are kept in full detail (one value every 30 seconds)
@@ -142,13 +145,14 @@ The files are written to the `dist/` folder.
 | `SystemMonitor.swift` | Reads CPU, GPU, memory, disk and power from macOS |
 | `TopPrograms.swift` | Finds the programs that use the most CPU and GPU |
 | `ProgramRecorder.swift`, `ProgramSample.swift` | Record which programs use the most CPU and GPU, in a separate database file |
+| `UptimeRecorder.swift` | Records when the Mac was started and how long it ran, in a separate database file |
 | `HistoryRecorder.swift` | Saves values every 30 seconds, condenses old data, tracks sleep |
 | `MetricSample.swift` | The data model for one stored value (SwiftData) |
 | `History/HistoryView.swift` | The history window: sidebar, toolbar and time span |
 | `History/HistoryStore.swift` | Which time span is shown; zooming, paging and panning |
 | `History/HistoryLoader.swift` | Reads the database in the background and prepares charts, totals and energy bars |
 | `History/HistoryModels.swift` | The value types the history window works with |
-| `History/OverviewPage.swift`, `ProgramsPage.swift`, `EnergyPage.swift`, `SleepPage.swift` | The four pages of the history window |
+| `History/OverviewPage.swift`, `ProgramsPage.swift`, `EnergyPage.swift`, `SleepPage.swift`, `UptimePage.swift` | The five pages of the history window |
 | `History/MetricChart.swift` | One chart with tooltip, zoom selection and min–max band |
 | `History/MouseTrackingView.swift` | Mouse position and dragging over a chart |
 | `History/GapTimeline.swift` | The squeezed time axis for "Hide gaps" |

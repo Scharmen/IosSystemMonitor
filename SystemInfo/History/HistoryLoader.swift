@@ -19,7 +19,7 @@ nonisolated enum HistoryLoader {
     static let maxChartPoints = 500
 
     @concurrent
-    static func load(_ request: HistoryRequest, container: ModelContainer, programContainer: ModelContainer) async -> HistorySnapshot {
+    static func load(_ request: HistoryRequest, container: ModelContainer, programContainer: ModelContainer, uptimeContainer: ModelContainer) async -> HistorySnapshot {
         let context = ModelContext(container)
         let now = Date.now
 
@@ -71,6 +71,7 @@ nonisolated enum HistoryLoader {
 
         addEnergy(to: &snapshot, samples: samples)
         snapshot.programs = programs(in: domain, container: programContainer)
+        snapshot.uptimePeriods = uptimePeriods(in: domain, now: now, container: uptimeContainer)
         return snapshot
     }
 
@@ -101,6 +102,21 @@ nonisolated enum HistoryLoader {
             gpu: tally.top(TopPrograms.count, by: \.gpu),
             recordedSeconds: tally.measuredSeconds
         )
+    }
+
+    // MARK: - Uptime
+
+    /// The runs of the Mac that overlap the time span, oldest first.
+    private static func uptimePeriods(in domain: ClosedRange<Date>, now: Date, container: ModelContainer) -> [UptimePeriod] {
+        // One entry per start of the Mac, so fetching all of them is cheap.
+        let sessions = (try? ModelContext(container).fetch(FetchDescriptor<UptimeSession>(sortBy: [SortDescriptor(\.start)]))) ?? []
+        return sessions.enumerated()
+            .map { index, session in
+                // The newest entry is always the current run, because the recorder adds it at launch.
+                let isCurrent = index == sessions.count - 1
+                return UptimePeriod(start: session.start, end: isCurrent ? max(now, session.start) : session.lastSeen, isCurrent: isCurrent)
+            }
+            .filter { $0.end >= domain.lowerBound && $0.start <= domain.upperBound }
     }
 
     // MARK: - Chart points

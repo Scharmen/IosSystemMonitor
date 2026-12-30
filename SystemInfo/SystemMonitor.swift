@@ -26,6 +26,10 @@ final class SystemMonitor {
     private(set) var diskTotal: Int64 = 0
     /// Total system power draw in watts, or `nil` if the Mac doesn't report it (e.g. desktops without a battery).
     private(set) var powerWatts: Double?
+    /// When the Mac was started, or `nil` if macOS doesn't report it.
+    private(set) var bootTime: Date?
+    /// Seconds since the Mac was started, including sleep.
+    private(set) var uptime: TimeInterval?
 
     /// A point-in-time copy of all metrics.
     struct Snapshot {
@@ -62,6 +66,7 @@ final class SystemMonitor {
         updateGPU()
         updateDisk()
         updatePower()
+        updateUptime()
 
         guard hasCPUBaseline else { return }
         onUpdate?(Snapshot(
@@ -151,6 +156,21 @@ final class SystemMonitor {
         else { return }
         diskTotal = Int64(total)
         diskUsed = Int64(total) - available
+    }
+
+    // MARK: - Uptime
+
+    private func updateUptime() {
+        bootTime = Self.readBootTime()
+        uptime = bootTime.map { max(Date.now.timeIntervalSince($0), 0) }
+    }
+
+    /// The kernel's start time. macOS adjusts it when the clock is corrected.
+    static func readBootTime() -> Date? {
+        var time = timeval()
+        var size = MemoryLayout<timeval>.stride
+        guard sysctlbyname("kern.boottime", &time, &size, nil, 0) == 0, time.tv_sec > 0 else { return nil }
+        return Date(timeIntervalSince1970: Double(time.tv_sec) + Double(time.tv_usec) / 1_000_000)
     }
 
     // MARK: - Power
