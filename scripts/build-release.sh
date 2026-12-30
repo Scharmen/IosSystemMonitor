@@ -13,6 +13,9 @@ cd "$(dirname "$0")/.."
 
 VERSION=$(xcodebuild -project SystemInfo.xcodeproj -target SystemInfo -configuration Release -showBuildSettings 2>/dev/null \
     | awk '/ MARKETING_VERSION / { print $3 }')
+# The date and time of the build, e.g. 20261230.2145, so that builds of the same version can be told apart
+# (the panel shows it). Numbers in a build number have no leading zeros: 9:05 becomes 905.
+BUILD="$(date +%Y%m%d).$((10#$(date +%H%M)))"
 
 if [[ -z "${SIGN_IDENTITY:-}" ]]; then
     IDENTITIES=$(security find-identity -v -p codesigning)
@@ -30,7 +33,7 @@ if [[ "$SIGN_IDENTITY" == "-" ]]; then
     SIGNING+=(DEVELOPMENT_TEAM="")
 fi
 
-echo "Building SystemInfo ${VERSION}, signed with: ${SIGN_IDENTITY}"
+echo "Building SystemInfo ${VERSION} (${BUILD}), signed with: ${SIGN_IDENTITY}"
 
 rm -rf build dist
 xcodebuild \
@@ -39,6 +42,7 @@ xcodebuild \
     -configuration Release \
     -destination "generic/platform=macOS" \
     -derivedDataPath build \
+    CURRENT_PROJECT_VERSION="$BUILD" \
     "${SIGNING[@]}" \
     build | tail -n 3
 

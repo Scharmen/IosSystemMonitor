@@ -33,8 +33,15 @@ struct ContentView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("System Info")
-                .font(.headline)
+            HStack(alignment: .firstTextBaseline) {
+                Text("System Info")
+                    .font(.headline)
+                Spacer()
+                Text(Self.versionText)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
 
             UsageRow(
                 title: "CPU",
@@ -134,6 +141,15 @@ struct ContentView: View {
         .padding()
         .frame(width: 320)
     }
+
+    /// The app's version and build, e.g. "Version 0.6 (20261230.2145)".
+    /// Builds by scripts/build-release.sh have their date and time as the build number.
+    private static let versionText: String = {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        return "Version \(version) (\(build))"
+    }()
 
     private func showHistory() {
         openWindow(id: HistoryView.windowID)

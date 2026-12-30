@@ -20,6 +20,8 @@ SystemInfo is a small Mac app that lives in your menu bar. It shows **CPU, GPU, 
 
 **Top 5 programs:** the panel lists the five programs that use the most **CPU** or **GPU** right now. An app and its helper processes count as one program.
 
+**Version:** the top right corner of the panel shows the installed version and, in brackets, the build. For downloaded builds that's the date and time they were made, e.g. `20261230.2145`.
+
 **History window**
 - One toolbar sets the time span for everything: **1 hour, 24 hours, 7 days, 30 days, 1 year or everything**, with arrows to step back and forward in time
 - **Overview:** cards with the key values (CPU, memory, power, energy and cost, disk, time asleep, uptime) and charts for CPU, power and memory
