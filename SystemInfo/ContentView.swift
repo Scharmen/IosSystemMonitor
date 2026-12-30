@@ -224,7 +224,7 @@ private struct SplitBar: View {
             .background(.quaternary)
             .clipShape(.capsule)
         }
-        .frame(height: 6)
+        .frame(height: 8)
         // The legend below says the same in words.
         .accessibilityHidden(true)
     }
