@@ -54,7 +54,7 @@ struct ContentView: View {
                 title: "Memory",
                 systemImage: "memorychip",
                 fraction: fraction(monitor.memoryUsed, of: monitor.memoryTotal),
-                detail: "\(monitor.memoryUsed.formatted(.byteCount(style: .memory))) of \(monitor.memoryTotal.formatted(.byteCount(style: .memory))) · \(MemoryDisplayStyle.available.format(used: monitor.memoryUsed, total: monitor.memoryTotal))",
+                detail: memoryDetail,
                 parts: memoryParts
             )
 
@@ -143,6 +143,16 @@ struct ContentView: View {
     private func showSettings() {
         openSettings()
         AppWindows.bringToFront(AppWindows.settingsIdentifier)
+    }
+
+    /// Used, installed and free memory, e.g. "12.4 of 24 GB · 11.6 GB free". Limited to one decimal place
+    /// and with the unit named only once for the first two, so the line fits the panel on every Mac.
+    private var memoryDetail: String {
+        func gigabytes(_ bytes: Int64) -> String {
+            (Double(bytes) / 1_073_741_824).formatted(.number.precision(.fractionLength(0...1)))
+        }
+        let free = max(monitor.memoryTotal - monitor.memoryUsed, 0)
+        return "\(gigabytes(monitor.memoryUsed)) of \(gigabytes(monitor.memoryTotal)) GB · \(gigabytes(free)) GB free"
     }
 
     /// How the used memory is divided between the CPU (apps and system) and the GPU.
