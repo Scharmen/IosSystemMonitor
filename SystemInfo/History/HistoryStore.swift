@@ -28,11 +28,13 @@ final class HistoryStore {
     private(set) var hasLoaded = false
 
     @ObservationIgnored private let container: ModelContainer
+    @ObservationIgnored private let programContainer: ModelContainer
     @ObservationIgnored private var requestedGeneration = 0
     @ObservationIgnored private var loadTask: Task<Void, Never>?
 
-    init(container: ModelContainer) {
+    init(container: ModelContainer, programContainer: ModelContainer) {
         self.container = container
+        self.programContainer = programContainer
     }
 
     // MARK: - Loading
@@ -47,7 +49,7 @@ final class HistoryStore {
             while loadedGeneration != requestedGeneration {
                 loadedGeneration = requestedGeneration
                 let request = HistoryRequest(range: range, customRange: customRange)
-                snapshot = await HistoryLoader.load(request, container: container)
+                snapshot = await HistoryLoader.load(request, container: container, programContainer: programContainer)
                 hasLoaded = true
             }
             loadTask = nil

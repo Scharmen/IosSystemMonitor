@@ -79,6 +79,8 @@ enum HistoryRetention: String, CaseIterable, Identifiable {
 final class HistoryRecorder {
     let monitor = SystemMonitor()
     let container: ModelContainer
+    /// Records the top programs, in a separate database.
+    let programs = ProgramRecorder()
 
     /// `true` while recording is paused because free disk space is low.
     private(set) var isPausedForLowDiskSpace = false
@@ -141,6 +143,7 @@ final class HistoryRecorder {
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.flush()
+                self?.programs.save()
             }
         }
 
@@ -162,12 +165,15 @@ final class HistoryRecorder {
 
     private func handleWillSleep() {
         flush()
+        programs.save()
+        programs.isPaused = true
         sleepStart = .now
         telemetryBeforeSleep = monitor.readPowerTelemetry()
     }
 
     private func handleDidWake() {
         monitor.resetCPUBaseline()
+        programs.isPaused = isPausedForLowDiskSpace
         guard let sleepStart else { return }
         self.sleepStart = nil
 
@@ -249,6 +255,7 @@ final class HistoryRecorder {
         guard let pendingInterval, let last = pending.last else { return }
 
         isPausedForLowDiskSpace = last.diskTotal - last.diskUsed < Self.minimumFreeDiskSpace
+        programs.isPaused = isPausedForLowDiskSpace
         guard !isPausedForLowDiskSpace else { return }
 
         func mean(_ value: (SystemMonitor.Snapshot) -> Double) -> Double {
@@ -280,8 +287,9 @@ final class HistoryRecorder {
     func performMaintenance() {
         let now = Date.now
 
-        if let duration = HistoryRetention.current.duration {
-            let cutoff = now.addingTimeInterval(-duration)
+        let cutoff = HistoryRetention.current.duration.map { now.addingTimeInterval(-$0) }
+
+        if let cutoff {
             try? context.delete(model: MetricSample.self, where: #Predicate { $0.timestamp < cutoff })
         }
 
@@ -289,12 +297,15 @@ final class HistoryRecorder {
             compact(olderThan: tier.age, into: tier.resolution, now: now)
         }
 
+        programs.performMaintenance(deletingBefore: cutoff, now: now)
+
         enforceSampleLimit()
         try? context.save()
         refreshStorageInfo()
     }
 
     func clearHistory() {
+        programs.clear()
         try? context.delete(model: MetricSample.self)
         try? context.save()
         refreshStorageInfo()
@@ -331,9 +342,10 @@ final class HistoryRecorder {
         sampleCount = (try? context.fetchCount(FetchDescriptor<MetricSample>())) ?? 0
 
         // SQLite keeps data in the main file plus write-ahead log files next to it.
-        guard let url = container.configurations.first?.url else { return }
-        storeSize = ["", "-wal", "-shm"].reduce(0) { total, suffix in
-            let path = url.path(percentEncoded: false) + suffix
+        let files = [container, programs.container]
+            .compactMap { $0.configurations.first?.url.path(percentEncoded: false) }
+            .flatMap { [$0, $0 + "-wal", $0 + "-shm"] }
+        storeSize = files.reduce(0) { total, path in
             let attributes = try? FileManager.default.attributesOfItem(atPath: path)
             return total + (attributes?[.size] as? Int64 ?? 0)
         }

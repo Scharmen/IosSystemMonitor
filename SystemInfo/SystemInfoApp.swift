@@ -30,7 +30,7 @@ struct SystemInfoApp: App {
         .menuBarExtraStyle(.window)
 
         Window("History", id: HistoryView.windowID) {
-            HistoryView(container: recorder.container)
+            HistoryView(container: recorder.container, programContainer: recorder.programs.container)
                 .environment(recorder)
         }
         .defaultSize(width: 1100, height: 760)

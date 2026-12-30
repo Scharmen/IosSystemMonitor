@@ -41,13 +41,11 @@ struct ProgramUsage: Identifiable {
 @Observable
 @MainActor
 final class TopPrograms {
-    static let count = 5
+    nonisolated static let count = 5
 
     /// The top programs, or `nil` until two readings have been taken.
     private(set) var cpu: [ProgramUsage]?
     private(set) var gpu: [ProgramUsage]?
-
-    @ObservationIgnored private var appearances: [String: (name: String, icon: NSImage)] = [:]
 
     func programs(for metric: TopProgramsMetric) -> [ProgramUsage]? {
         switch metric {
@@ -79,22 +77,36 @@ final class TopPrograms {
             .sorted { ($0.value, $1.key) > ($1.value, $0.key) }
             .prefix(Self.count)
             .map { program, value in
-                let appearance = appearance(of: program)
+                let appearance = ProgramAppearance.of(program)
                 return ProgramUsage(id: program, name: appearance.name, icon: appearance.icon, usage: min(value, 1))
             }
     }
+}
 
-    private func appearance(of program: String) -> (name: String, icon: NSImage) {
-        if let known = appearances[program] { return known }
+/// The name and icon of a program, looked up once.
+@MainActor
+struct ProgramAppearance {
+    let name: String
+    let icon: NSImage
+
+    private static var known: [String: ProgramAppearance] = [:]
+
+    /// `program` is the path of an app or the name of an executable (see `ProgramUsage.id`).
+    static func of(_ program: String) -> ProgramAppearance {
+        if let appearance = known[program] { return appearance }
         let appearance = if program.hasSuffix(".app") {
-            (name: URL(filePath: program).deletingPathExtension().lastPathComponent,
-             icon: NSWorkspace.shared.icon(forFile: program))
+            ProgramAppearance(
+                name: URL(filePath: program).deletingPathExtension().lastPathComponent,
+                icon: NSWorkspace.shared.icon(forFile: program)
+            )
         } else {
             // The processes behind web pages, e.g. "com.apple.WebKit.WebContent".
-            (name: program.replacing("com.apple.WebKit.", with: "WebKit "),
-             icon: NSWorkspace.shared.icon(for: .unixExecutable))
+            ProgramAppearance(
+                name: program.replacing("com.apple.WebKit.", with: "WebKit "),
+                icon: NSWorkspace.shared.icon(for: .unixExecutable)
+            )
         }
-        appearances[program] = appearance
+        known[program] = appearance
         return appearance
     }
 }
@@ -103,11 +115,21 @@ final class TopPrograms {
 ///
 /// CPU time is only available for processes of the current user; macOS doesn't reveal it for
 /// system processes such as WindowServer. GPU time is available for all processes.
-private actor ProcessSampler {
+actor ProcessSampler {
     /// Usage per program (see `ProgramUsage.id`), in the range 0...1 (all CPU cores together are 1).
     struct Usage: Sendable {
+        /// The time between the two readings.
+        var seconds: TimeInterval
         var cpu: [String: Double] = [:]
         var gpu: [String: Double] = [:]
+
+        /// The same as busy seconds, to add up over time.
+        var tally: ProgramTally {
+            var tally = ProgramTally(measuredSeconds: seconds)
+            for (program, share) in cpu { tally.programs[program, default: .init()].cpu = share * seconds }
+            for (program, share) in gpu { tally.programs[program, default: .init()].gpu = share * seconds }
+            return tally
+        }
     }
 
     /// Process IDs are reused, so the start time is needed to recognize a process.
@@ -147,7 +169,7 @@ private actor ProcessSampler {
         guard elapsed > 0 else { return nil }
 
         // A process or connection that wasn't there before has used all of its time since then.
-        var usage = Usage()
+        var usage = Usage(seconds: elapsed / 1_000_000_000)
         let cores = Double(ProcessInfo.processInfo.activeProcessorCount)
         for (process, time) in reading.cpu {
             let before = previous.cpu[process] ?? 0

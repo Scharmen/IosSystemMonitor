@@ -11,13 +11,14 @@ struct HistoryView: View {
     static let windowID = "history"
 
     enum Page: String, CaseIterable, Identifiable {
-        case overview, energy, sleep
+        case overview, programs, energy, sleep
 
         var id: Self { self }
 
         var title: String {
             switch self {
             case .overview: "Overview"
+            case .programs: "Programs"
             case .energy: "Energy"
             case .sleep: "Sleep"
             }
@@ -26,6 +27,7 @@ struct HistoryView: View {
         var systemImage: String {
             switch self {
             case .overview: "chart.xyaxis.line"
+            case .programs: "square.stack.3d.up"
             case .energy: "powerplug"
             case .sleep: "moon.zzz"
             }
@@ -38,8 +40,8 @@ struct HistoryView: View {
     @State private var store: HistoryStore
     @State private var page: Page? = .overview
 
-    init(container: ModelContainer) {
-        let store = HistoryStore(container: container)
+    init(container: ModelContainer, programContainer: ModelContainer) {
+        let store = HistoryStore(container: container, programContainer: programContainer)
         #if DEBUG
         if let range = DemoData.initialRange {
             store.range = range
@@ -60,6 +62,7 @@ struct HistoryView: View {
         } detail: {
             switch page ?? .overview {
             case .overview: OverviewPage(store: store, hideGaps: hideGaps)
+            case .programs: ProgramsPage(store: store)
             case .energy: EnergyPage(store: store)
             case .sleep: SleepPage(store: store)
             }

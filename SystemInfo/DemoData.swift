@@ -74,6 +74,29 @@ enum DemoData {
         }
     }
 
+    /// Fills the program history with 60 days of made-up use.
+    static func addPrograms(to context: ModelContext) throws {
+        let typical: [(program: String, cpu: Double, gpu: Double)] = [
+            ("/Applications/Xcode.app", 0.05, 0.01),
+            ("/Applications/Safari.app", 0.03, 0.04),
+            ("com.apple.WebKit.WebContent", 0.025, 0),
+            ("/System/Applications/Music.app", 0.01, 0.005),
+            ("/System/Applications/Mail.app", 0.008, 0.002),
+            ("/System/Applications/Photos.app", 0.006, 0.03),
+            ("WindowServer", 0, 0.06),
+        ]
+        let now = Date.now
+        for hour in 0..<(60 * 24) {
+            var tally = ProgramTally(measuredSeconds: 3_600)
+            for entry in typical {
+                let factor = Double.random(in: 0...2)
+                tally.programs[entry.program] = .init(cpu: entry.cpu * factor * 3_600, gpu: entry.gpu * factor * 3_600)
+            }
+            context.insert(ProgramSample(timestamp: now.addingTimeInterval(-Double(hour + 1) * 3_600), resolution: 3_600, tally: tally))
+        }
+        try context.save()
+    }
+
     /// An in-memory database filled with 60 days of made-up history.
     static func makeContainer() throws -> ModelContainer {
         let container = try ModelContainer(for: MetricSample.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
