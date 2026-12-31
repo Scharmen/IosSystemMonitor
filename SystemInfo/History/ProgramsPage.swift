@@ -30,7 +30,7 @@ struct ProgramsPage: View {
             ContentUnavailableView(
                 "No Programs Recorded Here",
                 systemImage: "square.stack.3d.up",
-                description: Text("SystemInfo records which programs use the most CPU and GPU since this feature was added. The first values appear after about a minute.")
+                description: Text("System & Power Monitor records which programs use the most CPU and GPU since this feature was added. The first values appear after about a minute.")
             )
         }
     }

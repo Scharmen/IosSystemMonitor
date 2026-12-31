@@ -7,7 +7,7 @@ import AppKit
 
 /// Brings the app's windows to the front.
 ///
-/// SystemInfo is a menu bar app without a Dock icon, and macOS only activates such an app if the
+/// System & Power Monitor is a menu bar app without a Dock icon, and macOS only activates such an app if the
 /// frontmost app agrees. When it doesn't, a newly opened window ends up behind other apps' windows,
 /// which looks as if nothing happened. So the window itself is ordered to the front as well.
 enum AppWindows {

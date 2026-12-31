@@ -42,7 +42,7 @@ final class TrackingNSView: NSView {
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         trackingAreas.forEach(removeTrackingArea)
-        // `.activeAlways`: SystemInfo is a menu bar app and often isn't the active app while its window is visible.
+        // `.activeAlways`: System & Power Monitor is a menu bar app and often isn't the active app while its window is visible.
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect], owner: self))
     }
 

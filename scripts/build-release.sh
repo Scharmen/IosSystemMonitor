@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds SystemInfo in Release mode and packages it as a DMG and a ZIP in ./dist.
+# Builds System & Power Monitor in Release mode and packages it as a DMG and a ZIP in ./dist.
 #
 # Signs with a Developer ID or Apple Development certificate if there is one, otherwise "ad hoc".
 # An ad hoc signature is different for every build, so macOS can fail to recognize an update as the
@@ -10,6 +10,10 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+
+NAME="System & Power Monitor"
+# The name of the downloads, without characters that need quoting or that GitHub replaces.
+FILE="SystemPowerMonitor"
 
 VERSION=$(xcodebuild -project SystemInfo.xcodeproj -target SystemInfo -configuration Release -showBuildSettings 2>/dev/null \
     | awk '/ MARKETING_VERSION / { print $3 }')
@@ -33,7 +37,7 @@ if [[ "$SIGN_IDENTITY" == "-" ]]; then
     SIGNING+=(DEVELOPMENT_TEAM="")
 fi
 
-echo "Building SystemInfo ${VERSION} (${BUILD}), signed with: ${SIGN_IDENTITY}"
+echo "Building ${NAME} ${VERSION} (${BUILD}), signed with: ${SIGN_IDENTITY}"
 
 rm -rf build dist
 xcodebuild \
@@ -46,7 +50,7 @@ xcodebuild \
     "${SIGNING[@]}" \
     build | tail -n 3
 
-APP="build/Build/Products/Release/SystemInfo.app"
+APP="build/Build/Products/Release/$NAME.app"
 mkdir -p dist/dmg
 
 # Tools that write the layout of the DMG window. They stay out of the system's own Python.
@@ -60,22 +64,22 @@ ln -s /Applications dist/dmg/Applications
 cp scripts/assets/SystemInfo.icns dist/dmg/.VolumeIcon.icns
 tiffutil -cathidpicheck scripts/assets/dmg-background.png scripts/assets/dmg-background@2x.png \
    -out dist/dmg/.background.tiff
-hdiutil create -quiet -volname "SystemInfo $VERSION" -srcfolder dist/dmg -ov -format UDRW dist/rw.dmg
+hdiutil create -quiet -volname "$NAME $VERSION" -srcfolder dist/dmg -ov -format UDRW dist/rw.dmg
 MOUNT=$(hdiutil attach -nobrowse dist/rw.dmg | awk -F'\t' '/\/Volumes\// { print $NF }')
 SetFile -a C "$MOUNT"
-build/venv/bin/python scripts/dmg-window.py "$MOUNT" "SystemInfo $VERSION"
+build/venv/bin/python scripts/dmg-window.py "$MOUNT" "$NAME $VERSION"
 hdiutil detach -quiet "$MOUNT"
-hdiutil convert -quiet dist/rw.dmg -format UDZO -o "dist/SystemInfo-$VERSION.dmg"
+hdiutil convert -quiet dist/rw.dmg -format UDZO -o "dist/$FILE-$VERSION.dmg"
 rm -rf dist/dmg dist/rw.dmg
 # Give the DMG file itself the app icon too.
 sips -i scripts/assets/icon-1024.png >/dev/null
 DeRez -only icns scripts/assets/icon-1024.png > dist/icon.rsrc
-Rez -append dist/icon.rsrc -o "dist/SystemInfo-$VERSION.dmg"
-SetFile -a C "dist/SystemInfo-$VERSION.dmg"
+Rez -append dist/icon.rsrc -o "dist/$FILE-$VERSION.dmg"
+SetFile -a C "dist/$FILE-$VERSION.dmg"
 rm dist/icon.rsrc
 
 # ZIP as an alternative download.
-ditto -c -k --keepParent "$APP" "dist/SystemInfo-$VERSION.zip"
+ditto -c -k --keepParent "$APP" "dist/$FILE-$VERSION.zip"
 
 echo "Done:"
 ls -lh dist

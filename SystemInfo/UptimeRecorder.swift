@@ -13,7 +13,7 @@ import SwiftData
 nonisolated final class UptimeSession {
     /// When the Mac started.
     var start: Date
-    /// The last time SystemInfo noticed the Mac running. Once the Mac was restarted, this is the end of the run.
+    /// The last time System & Power Monitor noticed the Mac running. Once the Mac was restarted, this is the end of the run.
     var lastSeen: Date
 
     init(start: Date, lastSeen: Date) {
@@ -68,7 +68,7 @@ final class UptimeRecorder {
         try? context.save()
     }
 
-    /// The stored entry for the current run, e.g. after SystemInfo was quit and opened again.
+    /// The stored entry for the current run, e.g. after System & Power Monitor was quit and opened again.
     /// If the Mac was restarted since the newest entry, it started after that entry's last update.
     private func storedSession(startedAt bootTime: Date) -> UptimeSession? {
         var newest = FetchDescriptor<UptimeSession>(sortBy: [SortDescriptor(\.start, order: .reverse)])

@@ -46,7 +46,7 @@ def background():
   </defs>
   <rect width="{WIDTH}" height="{HEIGHT}" fill="url(#sky)"/>
   <g font-family="Inter" text-anchor="middle" fill="{FRONT}">
-    <text x="330" y="52" font-size="22" font-weight="700" letter-spacing="-.3">Install SystemInfo</text>
+    <text x="330" y="52" font-size="22" font-weight="700" letter-spacing="-.3">Install System &amp; Power Monitor</text>
     <text x="330" y="77" font-size="13.5" fill="{MIDDLE}">Drag the app onto the Applications folder</text>
   </g>
   <path d="M272 213A66 66 0 0 1 388 213M394 187L388 213L363 204" stroke="#F0502E"

@@ -18,7 +18,7 @@ WIDTH, HEIGHT, TITLE_BAR = 660, 420, 32
 ICON_SIZE = 128
 # Centers of the icons. The hidden files only show up for people who have Finder display them.
 POSITIONS = {
-    "SystemInfo.app": (170, 200),
+    "System & Power Monitor.app": (170, 200),
     "Applications": (490, 200),
     ".background.tiff": (170, 620),
     ".VolumeIcon.icns": (490, 620),

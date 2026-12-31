@@ -95,10 +95,10 @@ enum LoginItemGuide: Equatable {
     var title: String {
         switch self {
         case .overview: "How Start at Login works"
-        case .moveToApplications: "Move SystemInfo to Applications first"
-        case .allowInSettings: "Allow SystemInfo in System Settings"
-        case .addManually: "macOS didn't allow this. Add SystemInfo yourself:"
-        case .removeManually: "macOS didn't allow this. Remove SystemInfo yourself:"
+        case .moveToApplications: "Move System & Power Monitor to Applications first"
+        case .allowInSettings: "Allow System & Power Monitor in System Settings"
+        case .addManually: "macOS didn't allow this. Add System & Power Monitor yourself:"
+        case .removeManually: "macOS didn't allow this. Remove System & Power Monitor yourself:"
         }
     }
 
@@ -106,31 +106,31 @@ enum LoginItemGuide: Equatable {
         switch self {
         case .overview:
             [
-                "Tick the box, and SystemInfo opens by itself each time you log in to your Mac.",
+                "Tick the box, and System & Power Monitor opens by itself each time you log in to your Mac.",
                 "Untick it to stop that. Nothing else changes.",
                 "You can also manage it in System Settings, under General → Login Items & Extensions.",
             ]
         case .moveToApplications:
             [
-                "Quit SystemInfo.",
-                "Drag SystemInfo from the disk image onto the Applications folder.",
+                "Quit System & Power Monitor.",
+                "Drag System & Power Monitor from the disk image onto the Applications folder.",
                 "Open it from Applications and tick Start at Login again.",
             ]
         case .allowInSettings:
             [
                 "Click Open Login Items below.",
-                "Find SystemInfo in the list and switch it on.",
+                "Find System & Power Monitor in the list and switch it on.",
             ]
         case .addManually:
             [
                 "Click Open Login Items below.",
                 "Under Open at Login, click the + button.",
-                "Choose SystemInfo in the Applications folder and click Open.",
+                "Choose System & Power Monitor in the Applications folder and click Open.",
             ]
         case .removeManually:
             [
                 "Click Open Login Items below.",
-                "Select SystemInfo under Open at Login and click the − button.",
+                "Select System & Power Monitor under Open at Login and click the − button.",
             ]
         }
     }
@@ -138,7 +138,7 @@ enum LoginItemGuide: Equatable {
     var note: String? {
         switch self {
         case .addManually(let reason):
-            ["SystemInfo then opens at login, even if the box here stays empty.", reason.map { "Message from macOS: \($0)" }]
+            ["System & Power Monitor then opens at login, even if the box here stays empty.", reason.map { "Message from macOS: \($0)" }]
                 .compactMap(\.self).joined(separator: "\n")
         case .removeManually(let reason):
             reason.map { "Message from macOS: \($0)" }
