@@ -163,7 +163,7 @@ struct MetricChart: View {
                                 x: .value("Time", x(point.date)),
                                 yStart: .value("Lowest", band.lowerBound),
                                 yEnd: .value("Highest", band.upperBound),
-                                series: .value("Segment", point.segment)
+                                series: .value("Segment", "Total \(point.segment)")
                             )
                             .foregroundStyle(metric.color.opacity(0.22))
                         } else if !showsBand {
@@ -171,7 +171,7 @@ struct MetricChart: View {
                                 x: .value("Time", x(point.date)),
                                 yStart: .value("Baseline", yDomain.lowerBound),
                                 yEnd: .value(metric.title, value),
-                                series: .value("Segment", point.segment)
+                                series: .value("Segment", "Total \(point.segment)")
                             )
                             .foregroundStyle(LinearGradient(
                                 colors: [metric.color.opacity(0.28), metric.color.opacity(0.03)],
@@ -183,7 +183,7 @@ struct MetricChart: View {
                         LineMark(
                             x: .value("Time", x(point.date)),
                             y: .value(metric.title, value),
-                            series: .value("Segment", point.segment)
+                            series: .value("Segment", "Total \(point.segment)")
                         )
                         .foregroundStyle(metric.color)
                         .lineStyle(StrokeStyle(lineWidth: 1.5))
