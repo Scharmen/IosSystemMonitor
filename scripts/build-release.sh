@@ -38,7 +38,9 @@ if [[ -n "${NOTARY_PROFILE:-}" && "$SIGN_IDENTITY" != "Developer ID Application"
     exit 1
 fi
 # Without the base entitlements, so that other programs can't attach a debugger. Apple doesn't notarize apps that allow it.
-SIGNING=(CODE_SIGN_IDENTITY="$SIGN_IDENTITY" CODE_SIGN_STYLE=Manual CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO)
+# Xcode then leaves out the sandbox as well, so it comes from a file.
+SIGNING=(CODE_SIGN_IDENTITY="$SIGN_IDENTITY" CODE_SIGN_STYLE=Manual CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO
+    CODE_SIGN_ENTITLEMENTS=scripts/release.entitlements)
 # With a certificate, the team comes from the project.
 if [[ "$SIGN_IDENTITY" == "-" ]]; then
     SIGNING+=(DEVELOPMENT_TEAM="")
