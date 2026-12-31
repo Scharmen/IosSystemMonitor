@@ -63,22 +63,7 @@ System & Power Monitor is a small Mac app that lives in your menu bar. It shows 
 
 **Updating from SystemInfo (0.5 or earlier)?** The app was renamed. Quit SystemInfo and move it from Applications to the Trash before you open the new app. Your history and settings are kept. If the old app started at login, tick **Start at Login** again.
 
-### "System & Power Monitor can't be opened" – what to do
-
-The app isn't signed with a paid Apple Developer ID, so macOS shows a warning the first time you open it. You only need to allow it once:
-
-1. Try to open System & Power Monitor, then click **Done** in the warning.
-2. Open **System Settings → Privacy & Security**.
-3. Scroll down. Next to *"System & Power Monitor was blocked…"*, click **Open Anyway** and confirm.
-
-<details>
-<summary>Alternative: using Terminal</summary>
-
-```bash
-xattr -dr com.apple.quarantine "/Applications/System & Power Monitor.app"
-```
-
-</details>
+The app is signed with an Apple Developer ID and checked by Apple. The first time you open it, macOS only asks whether you want to open an app downloaded from the internet.
 
 ### Start automatically at login (optional)
 
