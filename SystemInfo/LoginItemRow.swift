@@ -92,13 +92,21 @@ enum LoginItemGuide: Equatable {
         return url.path.hasPrefix("/Volumes/") && isReadOnly == true
     }
 
+    /// Shown in red above the title when macOS refused the request.
+    var warning: String? {
+        switch self {
+        case .addManually, .removeManually: "macOS didn't allow this."
+        case .overview, .moveToApplications, .allowInSettings: nil
+        }
+    }
+
     var title: String {
         switch self {
         case .overview: "How Start at Login works"
         case .moveToApplications: "Move System & Power Monitor to Applications first"
         case .allowInSettings: "Allow System & Power Monitor in System Settings"
-        case .addManually: "macOS didn't allow this. Add System & Power Monitor yourself:"
-        case .removeManually: "macOS didn't allow this. Remove System & Power Monitor yourself:"
+        case .addManually: "Add System & Power Monitor yourself:"
+        case .removeManually: "Remove System & Power Monitor yourself:"
         }
     }
 
@@ -156,6 +164,11 @@ private struct LoginItemGuideView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+            if let warning = guide.warning {
+                Label(warning, systemImage: "exclamationmark.triangle.fill")
+                    .fontWeight(.bold)
+                    .foregroundStyle(.red)
+            }
             Text(guide.title)
                 .fontWeight(.semibold)
             ForEach(Array(guide.steps.enumerated()), id: \.offset) { index, step in
