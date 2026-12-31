@@ -5,8 +5,10 @@
 # An ad hoc signature is different for every build, so macOS can fail to recognize an update as the
 # same app, for example when it should start at login. Set SIGN_IDENTITY to choose the identity yourself ("-" = ad hoc).
 #
-# The app isn't notarized, so macOS asks for confirmation the first time it's opened.
-# See README.md → Installation.
+# Set NOTARY_PROFILE to have Apple notarize the app and the DMG, so that macOS opens them without a warning.
+# It needs a Developer ID certificate and is the name of a login saved once in the keychain with
+#   xcrun notarytool store-credentials <name>
+# Without it, macOS asks for confirmation the first time the app is opened. See README.md → Installation.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -31,11 +33,25 @@ if [[ -z "${SIGN_IDENTITY:-}" ]]; then
         fi
     done
 fi
-SIGNING=(CODE_SIGN_IDENTITY="$SIGN_IDENTITY" CODE_SIGN_STYLE=Manual)
+if [[ -n "${NOTARY_PROFILE:-}" && "$SIGN_IDENTITY" != "Developer ID Application"* ]]; then
+    echo "NOTARY_PROFILE needs a Developer ID Application certificate, but this build would be signed with: $SIGN_IDENTITY" >&2
+    exit 1
+fi
+# Without the base entitlements, so that other programs can't attach a debugger. Apple doesn't notarize apps that allow it.
+# Xcode then leaves out the sandbox as well, so it comes from a file.
+SIGNING=(CODE_SIGN_IDENTITY="$SIGN_IDENTITY" CODE_SIGN_STYLE=Manual CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO
+    CODE_SIGN_ENTITLEMENTS=scripts/release.entitlements)
 # With a certificate, the team comes from the project.
 if [[ "$SIGN_IDENTITY" == "-" ]]; then
     SIGNING+=(DEVELOPMENT_TEAM="")
+elif [[ "$SIGN_IDENTITY" == "Developer ID Application"* ]]; then
+    SIGNING+=(OTHER_CODE_SIGN_FLAGS="--timestamp")
 fi
+
+# Sends a file to Apple and waits for the result. If Apple refuses it, the stapler call that follows fails.
+notarize() {
+    xcrun notarytool submit "$1" --keychain-profile "$NOTARY_PROFILE" --wait
+}
 
 echo "Building ${NAME} ${VERSION} (${BUILD}), signed with: ${SIGN_IDENTITY}"
 
@@ -51,6 +67,19 @@ xcodebuild \
     build | tail -n 3
 
 APP="build/Build/Products/Release/$NAME.app"
+
+ENTITLEMENTS=$(codesign -d --entitlements - --xml "$APP" 2>/dev/null)
+if [[ "$ENTITLEMENTS" != *"com.apple.security.app-sandbox"* || "$ENTITLEMENTS" == *"get-task-allow"* ]]; then
+    echo "The app has the wrong entitlements: $ENTITLEMENTS" >&2
+    exit 1
+fi
+
+if [[ -n "${NOTARY_PROFILE:-}" ]]; then
+    ditto -c -k --keepParent "$APP" build/notarize.zip
+    notarize build/notarize.zip
+    xcrun stapler staple "$APP"
+fi
+
 mkdir -p dist/dmg
 
 # Tools that write the layout of the DMG window. They stay out of the system's own Python.
@@ -71,6 +100,11 @@ build/venv/bin/python scripts/dmg-window.py "$MOUNT" "$NAME $VERSION"
 hdiutil detach -quiet "$MOUNT"
 hdiutil convert -quiet dist/rw.dmg -format UDZO -o "dist/$FILE-$VERSION.dmg"
 rm -rf dist/dmg dist/rw.dmg
+if [[ -n "${NOTARY_PROFILE:-}" ]]; then
+    codesign --sign "$SIGN_IDENTITY" --timestamp "dist/$FILE-$VERSION.dmg"
+    notarize "dist/$FILE-$VERSION.dmg"
+    xcrun stapler staple "dist/$FILE-$VERSION.dmg"
+fi
 # Give the DMG file itself the app icon too.
 sips -i scripts/assets/icon-1024.png >/dev/null
 DeRez -only icns scripts/assets/icon-1024.png > dist/icon.rsrc

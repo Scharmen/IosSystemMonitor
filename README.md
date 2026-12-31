@@ -2,7 +2,7 @@
 
 System & Power Monitor is a small Mac app that lives in your menu bar. It shows **CPU, GPU, RAM, disk and power consumption** at a glance and keeps a **history**, so you can see how these values change over time, including how much energy your Mac uses while it sleeps.
 
-> **Status: Beta (v0.6).** Things work, but expect rough edges. Feedback and bug reports are welcome in [Issues](https://github.com/Scharmen/IosSystemMonitor/issues).
+> **Current version: 1.0.** Feedback and bug reports are welcome in [Issues](https://github.com/Scharmen/IosSystemMonitor/issues).
 
 
 ---
@@ -57,7 +57,7 @@ System & Power Monitor is a small Mac app that lives in your menu bar. It shows 
 
 ## Installation
 
-1. Download **`SystemPowerMonitor-0.6.dmg`** from the [latest release](https://github.com/Scharmen/IosSystemMonitor/releases).
+1. Download **`SystemPowerMonitor-1.0.dmg`** from the [latest release](https://github.com/Scharmen/IosSystemMonitor/releases).
 2. Open the DMG and drag **System & Power Monitor** onto the **Applications** folder.
 3. Open System & Power Monitor from your Applications folder. It appears in the **menu bar** (top right), not in the Dock.
 
@@ -65,7 +65,7 @@ System & Power Monitor is a small Mac app that lives in your menu bar. It shows 
 
 ### "System & Power Monitor can't be opened" – what to do
 
-This beta isn't signed with a paid Apple Developer ID, so macOS shows a warning the first time you open it. You only need to allow it once:
+The app isn't signed with a paid Apple Developer ID, so macOS shows a warning the first time you open it. You only need to allow it once:
 
 1. Try to open System & Power Monitor, then click **Done** in the warning.
 2. Open **System Settings → Privacy & Security**.
@@ -139,6 +139,8 @@ To create the installable DMG and ZIP yourself:
 ```
 
 The script signs with your **Developer ID Application** or **Apple Development** certificate if you have one, so that macOS recognizes a new version as the same app. The certificate's name is readable in the finished app. To sign without a certificate, run it with `SIGN_IDENTITY=-`; **Start at Login** can then fail after an update.
+
+To have Apple notarize the app, so that it opens without a warning, you need a Developer ID certificate. Save your login once with `xcrun notarytool store-credentials <name>`, then run the script with `NOTARY_PROFILE=<name>`.
 
 The files are written to the `dist/` folder. The script needs Python 3 and an internet connection for the two small packages that lay out the DMG window. The window's background comes from `scripts/make-dmg-background.py`, its layout from `scripts/dmg-window.py`.
 

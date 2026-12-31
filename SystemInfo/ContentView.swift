@@ -144,7 +144,7 @@ struct ContentView: View {
         .frame(width: 320)
     }
 
-    /// The app's version and build, e.g. "0.6 (20261230.2145)". Without the word "Version", so it fits next to the name.
+    /// The app's version and build, e.g. "1.0 (20261230.2145)". Without the word "Version", so it fits next to the name.
     /// Builds by scripts/build-release.sh have their date and time as the build number.
     private static let versionText: String = {
         let info = Bundle.main.infoDictionary
