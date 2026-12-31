@@ -92,7 +92,13 @@ nonisolated struct HistoryPoint: Identifiable, Sendable {
     /// Lowest and highest CPU usage inside this point's time span.
     let cpuMin: Double
     let cpuMax: Double
+    /// GPU values are `nil` if they weren't recorded.
+    let gpuUsage: Double?
+    let gpuMin: Double?
+    let gpuMax: Double?
     let memoryUsed: Int64
+    /// The GPU's part of `memoryUsed`; the rest belongs to the CPU, i.e. apps and the system.
+    let gpuMemoryUsed: Int64?
     let memoryTotal: Int64
     let diskUsed: Int64
     let diskTotal: Int64
@@ -103,16 +109,17 @@ nonisolated struct HistoryPoint: Identifiable, Sendable {
 
 /// The metrics the history window can show, with how each is read and formatted.
 nonisolated enum HistoryMetric: String, CaseIterable, Identifiable, Sendable {
-    case cpu, memory, power, disk
+    case cpu, gpu, memory, power, disk
 
     var id: Self { self }
 
-    /// The metrics drawn as charts. Disk changes too slowly for a chart and is shown as a card only.
-    static let charted: [HistoryMetric] = [.cpu, .power, .memory]
+    /// The metrics drawn as charts, from top to bottom.
+    static let charted: [HistoryMetric] = [.cpu, .gpu, .power, .memory, .disk]
 
     var title: String {
         switch self {
         case .cpu: "CPU"
+        case .gpu: "GPU"
         case .memory: "Memory"
         case .power: "Power"
         case .disk: "Disk"
@@ -122,6 +129,7 @@ nonisolated enum HistoryMetric: String, CaseIterable, Identifiable, Sendable {
     var systemImage: String {
         switch self {
         case .cpu: "cpu"
+        case .gpu: "square.3.layers.3d"
         case .memory: "memorychip"
         case .power: "bolt.fill"
         case .disk: "internaldrive"
@@ -131,6 +139,7 @@ nonisolated enum HistoryMetric: String, CaseIterable, Identifiable, Sendable {
     var color: Color {
         switch self {
         case .cpu: .blue
+        case .gpu: .gpu
         case .memory: .green
         case .power: .orange
         case .disk: .purple
@@ -140,6 +149,7 @@ nonisolated enum HistoryMetric: String, CaseIterable, Identifiable, Sendable {
     func value(_ point: HistoryPoint) -> Double? {
         switch self {
         case .cpu: point.cpuUsage
+        case .gpu: point.gpuUsage
         case .memory: Double(point.memoryUsed)
         case .power: point.powerWatts
         case .disk: Double(point.diskUsed)
@@ -151,6 +161,9 @@ nonisolated enum HistoryMetric: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .cpu:
             return point.cpuMin <= point.cpuMax ? point.cpuMin...point.cpuMax : nil
+        case .gpu:
+            guard let low = point.gpuMin, let high = point.gpuMax, low <= high else { return nil }
+            return low...high
         case .power:
             guard let low = point.powerMin, let high = point.powerMax, low <= high else { return nil }
             return low...high
@@ -161,7 +174,7 @@ nonisolated enum HistoryMetric: String, CaseIterable, Identifiable, Sendable {
 
     func format(_ value: Double) -> String {
         switch self {
-        case .cpu: value.formatted(.percent.precision(.fractionLength(0)))
+        case .cpu, .gpu: value.formatted(.percent.precision(.fractionLength(0)))
         case .memory: Int64(value).formatted(.byteCount(style: .memory))
         case .power: formattedPower(value)
         case .disk: Int64(value).formatted(.byteCount(style: .file))

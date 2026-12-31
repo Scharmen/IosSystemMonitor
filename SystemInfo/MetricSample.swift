@@ -35,13 +35,26 @@ nonisolated final class MetricSample {
     /// samples that were never condensed, and for those condensed before these values existed.
     var measuredSeconds: Int?
     var powerMeasuredSeconds: Int?
+    /// GPU usage and the GPU's part of `memoryUsed`. `nil` for sleep samples, for samples recorded before
+    /// version 1.0, and if the graphics driver doesn't report them. These have to stay optional, so that
+    /// databases from before they existed still open.
+    var gpuUsage: Double?
+    var gpuMin: Double?
+    var gpuMax: Double?
+    var gpuMemoryUsed: Int64?
+    /// Seconds inside the slot with a GPU reading; like `powerMeasuredSeconds`.
+    var gpuMeasuredSeconds: Int?
 
     /// Recorded time in seconds, used to weight averages. Assumes the full slot if it isn't known.
     var coveredSeconds: Double { Double(measuredSeconds ?? resolution) }
     /// Time in seconds that `powerWatts` applies to, used to turn it into energy.
     var powerCoveredSeconds: Double { powerWatts == nil ? 0 : Double(powerMeasuredSeconds ?? measuredSeconds ?? resolution) }
+    /// Time in seconds that the GPU values apply to, used to weight averages.
+    var gpuCoveredSeconds: Double {
+        gpuUsage == nil && gpuMemoryUsed == nil ? 0 : Double(gpuMeasuredSeconds ?? measuredSeconds ?? resolution)
+    }
 
-    init(timestamp: Date, resolution: Int, cpuUsage: Double, memoryUsed: Int64, memoryTotal: Int64, diskUsed: Int64, diskTotal: Int64, powerWatts: Double?, isSleep: Bool = false, cpuMin: Double? = nil, cpuMax: Double? = nil, powerMin: Double? = nil, powerMax: Double? = nil, measuredSeconds: Int? = nil, powerMeasuredSeconds: Int? = nil) {
+    init(timestamp: Date, resolution: Int, cpuUsage: Double, memoryUsed: Int64, memoryTotal: Int64, diskUsed: Int64, diskTotal: Int64, powerWatts: Double?, isSleep: Bool = false, cpuMin: Double? = nil, cpuMax: Double? = nil, powerMin: Double? = nil, powerMax: Double? = nil, measuredSeconds: Int? = nil, powerMeasuredSeconds: Int? = nil, gpuUsage: Double? = nil, gpuMin: Double? = nil, gpuMax: Double? = nil, gpuMemoryUsed: Int64? = nil, gpuMeasuredSeconds: Int? = nil) {
         self.timestamp = timestamp
         self.resolution = resolution
         self.cpuUsage = cpuUsage
@@ -57,6 +70,11 @@ nonisolated final class MetricSample {
         self.powerMax = powerMax
         self.measuredSeconds = measuredSeconds
         self.powerMeasuredSeconds = powerMeasuredSeconds
+        self.gpuUsage = gpuUsage
+        self.gpuMin = gpuMin
+        self.gpuMax = gpuMax
+        self.gpuMemoryUsed = gpuMemoryUsed
+        self.gpuMeasuredSeconds = gpuMeasuredSeconds
     }
 
     /// Combines samples into one, weighting each by the time it actually covers. The result remembers
@@ -73,6 +91,17 @@ nonisolated final class MetricSample {
         let powered = samples.compactMap { sample in sample.powerWatts.map { ($0, sample.powerCoveredSeconds) } }
         let powerWeight = powered.reduce(0) { $0 + $1.1 }
 
+        /// Averages a GPU value over the samples that have it.
+        func gpuMean(_ value: (MetricSample) -> Double?) -> Double? {
+            var sum = 0.0, weight = 0.0
+            for sample in samples {
+                guard let current = value(sample) else { continue }
+                sum += current * sample.gpuCoveredSeconds
+                weight += sample.gpuCoveredSeconds
+            }
+            return weight > 0 ? sum / weight : nil
+        }
+
         return MetricSample(
             timestamp: timestamp,
             resolution: resolution,
@@ -88,7 +117,12 @@ nonisolated final class MetricSample {
             powerMin: samples.compactMap { $0.powerMin ?? $0.powerWatts }.min(),
             powerMax: samples.compactMap { $0.powerMax ?? $0.powerWatts }.max(),
             measuredSeconds: Int(measured),
-            powerMeasuredSeconds: Int(powerWeight)
+            powerMeasuredSeconds: Int(powerWeight),
+            gpuUsage: gpuMean(\.gpuUsage),
+            gpuMin: samples.compactMap { $0.gpuMin ?? $0.gpuUsage }.min(),
+            gpuMax: samples.compactMap { $0.gpuMax ?? $0.gpuUsage }.max(),
+            gpuMemoryUsed: gpuMean { $0.gpuMemoryUsed.map(Double.init) }.map { Int64($0) },
+            gpuMeasuredSeconds: Int(samples.reduce(0) { $0 + $1.gpuCoveredSeconds })
         )
     }
 }

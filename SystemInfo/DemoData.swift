@@ -134,6 +134,7 @@ enum DemoData {
             let cpu = min(daily + burst + Double.random(in: -0.02...0.03, using: &generator), 1)
             let cpuMax = min(cpu + Double.random(in: 0.02...0.15, using: &generator), 1)
             let cpuMin = max(cpu - Double.random(in: 0.01...0.05, using: &generator), 0.01)
+            let gpu = min(max(cpu * 0.6 + Double.random(in: -0.02...0.04, using: &generator), 0), 1)
             let age = now.timeIntervalSince(date) / 86_400
             let memory = 17.5 + 2.5 * sin(hour / 24 * 2 * .pi) + Double.random(in: -0.3...0.3, using: &generator)
 
@@ -149,7 +150,11 @@ enum DemoData {
                 cpuMin: cpuMin,
                 cpuMax: cpuMax,
                 powerMin: 4 + 55 * cpuMin,
-                powerMax: 4 + 55 * cpuMax
+                powerMax: 4 + 55 * cpuMax,
+                gpuUsage: gpu,
+                gpuMin: max(gpu - 0.03, 0),
+                gpuMax: min(gpu + Double.random(in: 0.02...0.12, using: &generator), 1),
+                gpuMemoryUsed: Int64((2.5 + 1.5 * sin(hour / 24 * 2 * .pi) + 6 * gpu) * 1_073_741_824)
             ))
         }
 
