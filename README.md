@@ -2,7 +2,7 @@
 
 System & Power Monitor is a small Mac app that lives in your menu bar. It shows **CPU, GPU, RAM, disk and power consumption** at a glance and keeps a **history**, so you can see how these values change over time, including how much energy your Mac uses while it sleeps.
 
-> **Current version: 1.0.** Feedback and bug reports are welcome in [Issues](https://github.com/Scharmen/IosSystemMonitor/issues).
+> **Current version: 1.0.** Feedback and bug reports are welcome in [Issues](https://github.com/Scharmen/IosSystemMonitor/issues). Answers to common questions are on the [support page](SUPPORT.md).
 
 
 ---
