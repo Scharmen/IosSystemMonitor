@@ -64,7 +64,7 @@ struct OverviewPage: View {
 
     private func cards(_ snapshot: HistorySnapshot) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 12)], spacing: 12) {
-            ForEach([HistoryMetric.cpu, .memory, .power].filter { snapshot.stats[$0] != nil }) { metric in
+            ForEach([HistoryMetric.cpu, .gpu, .memory, .power].filter { snapshot.stats[$0] != nil }) { metric in
                 if let stats = snapshot.stats[metric] {
                     MetricCard(
                         title: metric.title,

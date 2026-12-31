@@ -140,6 +140,9 @@ nonisolated enum HistoryLoader {
             var cpuMin = Double.infinity, cpuMax = -Double.infinity
             var powerWeight = 0.0, power = 0.0
             var powerMin = Double.infinity, powerMax = -Double.infinity
+            var gpuWeight = 0.0, gpu = 0.0
+            var gpuMin = Double.infinity, gpuMax = -Double.infinity
+            var gpuMemoryWeight = 0.0, gpuMemory = 0.0
             for sample in group {
                 let seconds = max(sample.coveredSeconds, 1)
                 weight += seconds
@@ -155,6 +158,17 @@ nonisolated enum HistoryLoader {
                     powerMin = min(powerMin, sample.powerMin ?? watts)
                     powerMax = max(powerMax, sample.powerMax ?? watts)
                 }
+                let gpuSeconds = max(sample.gpuCoveredSeconds, 1)
+                if let usage = sample.gpuUsage {
+                    gpuWeight += gpuSeconds
+                    gpu += usage * gpuSeconds
+                    gpuMin = min(gpuMin, sample.gpuMin ?? usage)
+                    gpuMax = max(gpuMax, sample.gpuMax ?? usage)
+                }
+                if let bytes = sample.gpuMemoryUsed {
+                    gpuMemoryWeight += gpuSeconds
+                    gpuMemory += Double(bytes) * gpuSeconds
+                }
             }
 
             var point = HistoryPoint(
@@ -162,7 +176,12 @@ nonisolated enum HistoryLoader {
                 cpuUsage: cpu / weight,
                 cpuMin: cpuMin,
                 cpuMax: cpuMax,
+                gpuUsage: gpuWeight > 0 ? gpu / gpuWeight : nil,
+                gpuMin: gpuWeight > 0 ? gpuMin : nil,
+                gpuMax: gpuWeight > 0 ? gpuMax : nil,
                 memoryUsed: Int64(memory / weight),
+                // Limited to the total, because the two can cover different parts of the bucket.
+                gpuMemoryUsed: gpuMemoryWeight > 0 ? Int64(min(gpuMemory / gpuMemoryWeight, memory / weight)) : nil,
                 memoryTotal: group.map(\.memoryTotal).max() ?? 0,
                 diskUsed: Int64(disk / weight),
                 diskTotal: group.map(\.diskTotal).max() ?? 0,
@@ -206,6 +225,7 @@ nonisolated enum HistoryLoader {
         }
 
         add(.cpu, value: { $0.cpuUsage }, low: { $0.cpuMin }, high: { $0.cpuMax })
+        add(.gpu, seconds: { $0.gpuCoveredSeconds }, value: { $0.gpuUsage }, low: { $0.gpuMin }, high: { $0.gpuMax })
         add(.memory, value: { Double($0.memoryUsed) }, low: { _ in nil }, high: { _ in nil })
         add(.power, seconds: { $0.powerCoveredSeconds }, value: { $0.powerWatts }, low: { $0.powerMin }, high: { $0.powerMax })
         add(.disk, value: { Double($0.diskUsed) }, low: { _ in nil }, high: { _ in nil })

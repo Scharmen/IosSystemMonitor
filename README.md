@@ -24,7 +24,7 @@ System & Power Monitor is a small Mac app that lives in your menu bar. It shows 
 
 **History window**
 - One toolbar sets the time span for everything: **1 hour, 24 hours, 7 days, 30 days, 1 year or everything**, with arrows to step back and forward in time
-- **Overview:** cards with the key values (CPU, memory, power, energy and cost, disk, time asleep, uptime) and charts for CPU, power, memory and disk
+- **Overview:** cards with the key values (CPU, GPU, memory, power, energy and cost, disk, time asleep, uptime) and charts for CPU, GPU, power, memory and disk. The memory chart shows how much belongs to the CPU (apps and system, blue) and how much to the GPU (turquoise)
 - **Drag across a chart to zoom in**, down to individual 30-second values; **Zoom Out** goes back one step. Swipe sideways with two fingers to move through time
 - Hover over a chart to see the exact time and value right next to the mouse, on all charts at once
 - The lighter band around each line shows the **lowest and highest value**, so short spikes stay visible even over long time spans
@@ -50,7 +50,7 @@ System & Power Monitor is a small Mac app that lives in your menu bar. It shows 
 
 - macOS 27 or later
 - **Power values** need a Mac that reports its power consumption to macOS. This works on current Apple silicon Macs, including **desktops without a battery** such as the Mac mini. On Macs that don't report it, the power value simply shows "Not available"; everything else works as usual.
-- **GPU values** (usage and memory) come from the graphics driver. If it doesn't report them, the panel shows "Not available". They are live only and not part of the history.
+- **GPU values** (usage and memory) come from the graphics driver. If it doesn't report them, the panel shows "Not available" and the history has no GPU chart. Recording begins with version 1.0; older history shows the total memory only.
 - **Top 5 programs:** 100% means all CPU cores together (Activity Monitor counts each core as 100%). macOS doesn't reveal the CPU usage of system processes such as WindowServer, so they are missing from the CPU list; the GPU list includes them. For the history, System & Power Monitor takes a reading every 10 seconds, so programs that run for only a few seconds can be missed. There is no memory list, because sandboxed apps can't read how much memory other programs really use.
 
 ---

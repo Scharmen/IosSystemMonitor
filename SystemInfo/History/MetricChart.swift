@@ -41,6 +41,16 @@ struct MetricChart: View {
         }
     }
 
+    /// Whether to divide the memory into the CPU's and the GPU's share. Older history doesn't have the GPU's.
+    private var showsMemorySplit: Bool {
+        metric == .memory && points.contains { $0.gpuMemoryUsed != nil }
+    }
+
+    /// The color of the line at `point`. The top edge of divided memory is the GPU's share.
+    private func lineColor(_ point: HistoryPoint) -> Color {
+        metric == .memory && point.gpuMemoryUsed != nil ? .gpu : metric.color
+    }
+
     /// A Y axis that fits the data, so small changes stay readable.
     private var yDomain: ClosedRange<Double> {
         let values = points.compactMap(metric.value)
@@ -48,9 +58,12 @@ struct MetricChart: View {
         let sleepPower = metric == .power ? snapshot.sleepPeriods.compactMap(\.powerWatts) : []
         let highest = (highs + sleepPower).max() ?? 1
         switch metric {
-        case .cpu:
+        case .cpu, .gpu:
             return 0...min(max(highest * 1.15, 0.1), 1)
         case .power:
+            return 0...max(highest * 1.15, 1)
+        case .memory where showsMemorySplit:
+            // The two shares can only be compared if the axis starts at zero.
             return 0...max(highest * 1.15, 1)
         case .memory, .disk:
             // These hardly ever get near zero, so zoom in on the range that is actually used.
@@ -75,7 +88,7 @@ struct MetricChart: View {
             // Terabytes are shown with two decimals, so ticks closer than 10 GB would get the same label.
             let smallest = domain.upperBound >= 1_000 * unit ? 10.0 : 0.5
             steps = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1_000, 2_000, 5_000].filter { $0 >= smallest }
-        case .cpu, .power: return nil
+        case .cpu, .gpu, .power: return nil
         }
         let span = (domain.upperBound - domain.lowerBound) / unit
         guard let step = steps.first(where: { span / $0 <= 4 }) ?? steps.last else { return nil }
@@ -107,6 +120,9 @@ struct MetricChart: View {
                         .foregroundStyle(metric.color)
                 }
                 .font(.headline)
+                if showsMemorySplit {
+                    memoryLegend
+                }
                 Spacer()
                 if let stats = snapshot.stats[metric] {
                     Text("Average \(metric.format(stats.average)) · highest \(metric.format(stats.maximum))")
@@ -139,7 +155,9 @@ struct MetricChart: View {
                 }
 
                 ForEach(points) { point in
-                    if let value = metric.value(point) {
+                    if metric == .memory, let gpuMemory = point.gpuMemoryUsed {
+                        memoryMarks(point, gpuMemory: gpuMemory)
+                    } else if let value = metric.value(point) {
                         if showsBand, let band = metric.band(point) {
                             AreaMark(
                                 x: .value("Time", x(point.date)),
@@ -195,6 +213,11 @@ struct MetricChart: View {
                                     .foregroundStyle(.secondary)
                                 Text(metric.format(value))
                                     .font(.callout.weight(.semibold))
+                                if metric == .memory, let gpuMemory = hoveredPoint.gpuMemoryUsed {
+                                    Text("CPU \(metric.format(Double(hoveredPoint.memoryUsed - gpuMemory))) · GPU \(metric.format(Double(gpuMemory)))")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
                                 if let band = metric.band(hoveredPoint), band.upperBound - band.lowerBound > 0 {
                                     Text("\(metric.format(band.lowerBound)) – \(metric.format(band.upperBound))")
                                         .font(.caption)
@@ -203,7 +226,7 @@ struct MetricChart: View {
                             }
                         }
                     PointMark(x: .value("Time", x(hoveredPoint.date)), y: .value(metric.title, value))
-                        .foregroundStyle(metric.color)
+                        .foregroundStyle(lineColor(hoveredPoint))
                         .symbolSize(40)
                 }
             }
@@ -246,6 +269,61 @@ struct MetricChart: View {
 }
 
 extension MetricChart {
+    /// The CPU's share of the memory with the GPU's share on top, in the colors of the bar in the panel.
+    @ChartContentBuilder
+    private func memoryMarks(_ point: HistoryPoint, gpuMemory: Int64) -> some ChartContent {
+        let total = Double(point.memoryUsed)
+        let cpu = Double(point.memoryUsed - gpuMemory)
+
+        AreaMark(
+            x: .value("Time", x(point.date)),
+            yStart: .value("Baseline", 0.0),
+            yEnd: .value("CPU", cpu),
+            series: .value("Segment", "CPU \(point.segment)")
+        )
+        .foregroundStyle(HistoryMetric.cpu.color.opacity(0.35))
+
+        AreaMark(
+            x: .value("Time", x(point.date)),
+            yStart: .value("CPU", cpu),
+            yEnd: .value("Memory", total),
+            series: .value("Segment", "GPU \(point.segment)")
+        )
+        .foregroundStyle(HistoryMetric.gpu.color.opacity(0.45))
+
+        LineMark(
+            x: .value("Time", x(point.date)),
+            y: .value("CPU", cpu),
+            series: .value("Segment", "CPU \(point.segment)")
+        )
+        .foregroundStyle(HistoryMetric.cpu.color)
+        .lineStyle(StrokeStyle(lineWidth: 1.5))
+
+        LineMark(
+            x: .value("Time", x(point.date)),
+            y: .value("Memory", total),
+            series: .value("Segment", "GPU \(point.segment)")
+        )
+        .foregroundStyle(HistoryMetric.gpu.color)
+        .lineStyle(StrokeStyle(lineWidth: 1.5))
+    }
+
+    private var memoryLegend: some View {
+        HStack(spacing: 12) {
+            ForEach([HistoryMetric.cpu, .gpu]) { part in
+                HStack(spacing: 4) {
+                    Circle()
+                        .fill(part.color)
+                        .frame(width: 7, height: 7)
+                    Text(part.title)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .font(.caption)
+        .padding(.leading, 8)
+    }
+
     @ViewBuilder
     private func sleepDescription(_ period: SleepPeriod) -> some View {
         Label("Asleep", systemImage: "moon.zzz.fill")
@@ -271,7 +349,8 @@ extension MetricChart {
     private func yLabel(_ value: AxisValue) -> some AxisMark {
         AxisValueLabel {
             if let number = value.as(Double.self) {
-                Text(metric.format(number))
+                // Zero bytes would be spelled out as "Zero kB".
+                Text(metric == .memory && number == 0 ? "0 GB" : metric.format(number))
                     .frame(width: Self.yLabelWidth, alignment: .leading)
             }
         }

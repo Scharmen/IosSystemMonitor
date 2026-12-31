@@ -9,7 +9,7 @@ import SwiftUI
 
 extension Color {
     /// Marks GPU values: a muted turquoise that goes with the blue used for the CPU.
-    static let gpu = Color(red: 0.31, green: 0.72, blue: 0.79)
+    nonisolated static let gpu = Color(red: 0.31, green: 0.72, blue: 0.79)
 }
 
 /// The popover shown when clicking the menu bar item.

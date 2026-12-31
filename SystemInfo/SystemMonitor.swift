@@ -34,7 +34,9 @@ final class SystemMonitor {
     /// A point-in-time copy of all metrics.
     struct Snapshot {
         let cpuUsage: Double
+        let gpuUsage: Double?
         let memoryUsed: Int64
+        let gpuMemoryUsed: Int64?
         let memoryTotal: Int64
         let diskUsed: Int64
         let diskTotal: Int64
@@ -71,7 +73,9 @@ final class SystemMonitor {
         guard hasCPUBaseline else { return }
         onUpdate?(Snapshot(
             cpuUsage: cpuUsage,
+            gpuUsage: gpuUsage,
             memoryUsed: memoryUsed,
+            gpuMemoryUsed: gpuMemoryUsed,
             memoryTotal: memoryTotal,
             diskUsed: diskUsed,
             diskTotal: diskTotal,

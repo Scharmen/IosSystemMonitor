@@ -98,7 +98,7 @@ final class HistoryRecorder {
         (age: 7 * 86_400, resolution: 15 * 60),
         (age: 90 * 86_400, resolution: 60 * 60),
     ]
-    /// Safety net on top of compaction; at ~150 bytes per row this stays well below 100 MB.
+    /// Safety net on top of compaction; at under 200 bytes per row this stays well below 100 MB.
     private static let maximumSampleCount = 500_000
     private static let minimumFreeDiskSpace: Int64 = 1_000_000_000
 
@@ -267,6 +267,8 @@ final class HistoryRecorder {
             pending.reduce(0) { $0 + value($1) } / Double(pending.count)
         }
         let powerValues = pending.compactMap(\.powerWatts)
+        let gpuValues = pending.compactMap(\.gpuUsage)
+        let gpuMemoryValues = pending.compactMap(\.gpuMemoryUsed)
 
         context.insert(MetricSample(
             timestamp: pendingInterval,
@@ -280,7 +282,11 @@ final class HistoryRecorder {
             cpuMin: pending.map(\.cpuUsage).min(),
             cpuMax: pending.map(\.cpuUsage).max(),
             powerMin: powerValues.min(),
-            powerMax: powerValues.max()
+            powerMax: powerValues.max(),
+            gpuUsage: gpuValues.isEmpty ? nil : gpuValues.reduce(0, +) / Double(gpuValues.count),
+            gpuMin: gpuValues.min(),
+            gpuMax: gpuValues.max(),
+            gpuMemoryUsed: gpuMemoryValues.isEmpty ? nil : gpuMemoryValues.reduce(0, +) / Int64(gpuMemoryValues.count)
         ))
         try? context.save()
         refreshStorageInfo()
