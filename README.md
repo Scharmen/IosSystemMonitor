@@ -140,6 +140,8 @@ To create the installable DMG and ZIP yourself:
 
 The script signs with your **Developer ID Application** or **Apple Development** certificate if you have one, so that macOS recognizes a new version as the same app. The certificate's name is readable in the finished app. To sign without a certificate, run it with `SIGN_IDENTITY=-`; **Start at Login** can then fail after an update.
 
+To have Apple notarize the app, so that it opens without a warning, you need a Developer ID certificate. Save your login once with `xcrun notarytool store-credentials <name>`, then run the script with `NOTARY_PROFILE=<name>`.
+
 The files are written to the `dist/` folder. The script needs Python 3 and an internet connection for the two small packages that lay out the DMG window. The window's background comes from `scripts/make-dmg-background.py`, its layout from `scripts/dmg-window.py`.
 
 ### Project structure
