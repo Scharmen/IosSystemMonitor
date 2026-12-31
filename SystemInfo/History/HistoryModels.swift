@@ -107,8 +107,8 @@ nonisolated enum HistoryMetric: String, CaseIterable, Identifiable, Sendable {
 
     var id: Self { self }
 
-    /// The metrics drawn as charts. Disk changes too slowly for a chart and is shown as a card only.
-    static let charted: [HistoryMetric] = [.cpu, .power, .memory]
+    /// The metrics drawn as charts, from top to bottom.
+    static let charted: [HistoryMetric] = [.cpu, .power, .memory, .disk]
 
     var title: String {
         switch self {

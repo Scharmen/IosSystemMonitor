@@ -56,7 +56,8 @@ struct MetricChart: View {
             // These hardly ever get near zero, so zoom in on the range that is actually used.
             let lowest = values.min() ?? 0
             let total = Double(points.map(metric == .memory ? \.memoryTotal : \.diskTotal).max() ?? 0)
-            let padding = max((highest - lowest) * 0.25, total * 0.02, 1)
+            // Disk usage changes slowly, so it gets a closer look than memory.
+            let padding = max((highest - lowest) * 0.25, total * (metric == .disk ? 0.005 : 0.02), 1)
             return max(lowest - padding, 0)...max(highest + padding, 1)
         }
     }
@@ -64,13 +65,20 @@ struct MetricChart: View {
     /// Round tick values for memory and disk, which the automatic ticks can't find in raw bytes.
     private func byteTicks(in domain: ClosedRange<Double>) -> [Double]? {
         let unit: Double
+        let steps: [Double]
         switch metric {
-        case .memory: unit = 1_073_741_824
-        case .disk: unit = 1_000_000_000
+        case .memory:
+            unit = 1_073_741_824
+            steps = [0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]
+        case .disk:
+            unit = 1_000_000_000
+            // Terabytes are shown with two decimals, so ticks closer than 10 GB would get the same label.
+            let smallest = domain.upperBound >= 1_000 * unit ? 10.0 : 0.5
+            steps = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1_000, 2_000, 5_000].filter { $0 >= smallest }
         case .cpu, .power: return nil
         }
         let span = (domain.upperBound - domain.lowerBound) / unit
-        let step = [0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512].first { span / $0 <= 4 } ?? 1024
+        guard let step = steps.first(where: { span / $0 <= 4 }) ?? steps.last else { return nil }
         let first = (domain.lowerBound / unit / step).rounded(.up)
         let last = (domain.upperBound / unit / step).rounded(.down)
         guard first <= last else { return nil }

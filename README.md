@@ -24,7 +24,7 @@ System & Power Monitor is a small Mac app that lives in your menu bar. It shows 
 
 **History window**
 - One toolbar sets the time span for everything: **1 hour, 24 hours, 7 days, 30 days, 1 year or everything**, with arrows to step back and forward in time
-- **Overview:** cards with the key values (CPU, memory, power, energy and cost, disk, time asleep, uptime) and charts for CPU, power and memory
+- **Overview:** cards with the key values (CPU, memory, power, energy and cost, disk, time asleep, uptime) and charts for CPU, power, memory and disk
 - **Drag across a chart to zoom in**, down to individual 30-second values; **Zoom Out** goes back one step. Swipe sideways with two fingers to move through time
 - Hover over a chart to see the exact time and value right next to the mouse, on all charts at once
 - The lighter band around each line shows the **lowest and highest value**, so short spikes stay visible even over long time spans
