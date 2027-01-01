@@ -7,15 +7,31 @@ import Foundation
 import Darwin
 import IOKit
 
+/// What the RAM is used for. Apps, system and compressed together are the used memory.
+struct MemoryBreakdown: Equatable {
+    /// Memory of programs, which macOS may compress or move to the disk.
+    let apps: Int64
+    /// Memory that always has to stay in RAM ("wired").
+    let system: Int64
+    let compressed: Int64
+    /// Files kept in otherwise free memory. macOS gives it up as soon as a program needs it.
+    let cached: Int64
+    /// Memory moved to the disk, or `nil` if macOS doesn't report it. Not part of the RAM.
+    let swap: Int64?
+}
+
 /// Periodically samples CPU, GPU, memory, disk, and power usage from the system.
 @Observable
 @MainActor
 final class SystemMonitor {
     /// CPU usage across all cores, in the range 0...1.
     private(set) var cpuUsage: Double = 0
+    /// Usage of each CPU core, in the range 0...1. Empty until it can be measured.
+    private(set) var coreUsage: [Double] = []
     /// GPU usage in the range 0...1, or `nil` if the graphics driver doesn't report it.
     private(set) var gpuUsage: Double?
     private(set) var memoryUsed: Int64 = 0
+    private(set) var memoryBreakdown: MemoryBreakdown?
     /// The part of `memoryUsed` the GPU is using, or `nil` if the graphics driver doesn't report it.
     /// Apple silicon has no separate graphics memory: CPU and GPU share the same RAM.
     private(set) var gpuMemoryUsed: Int64?
@@ -29,6 +45,8 @@ final class SystemMonitor {
     private(set) var diskTotal: Int64 = 0
     /// Total system power draw in watts, or `nil` if the Mac doesn't report it (e.g. desktops without a battery).
     private(set) var powerWatts: Double?
+    /// Whether the Mac has to slow down because of heat.
+    private(set) var thermalState = ProcessInfo.ThermalState.nominal
     /// When the Mac was started, or `nil` if macOS doesn't report it.
     private(set) var bootTime: Date?
     /// Seconds since the Mac was started, including sleep.
@@ -51,6 +69,7 @@ final class SystemMonitor {
 
     private let host = mach_host_self()
     private let pageSize = Int64(getpagesize())
+    @ObservationIgnored private var coreReader = CoreUsageReader()
     private var previousTicks: (busy: UInt64, total: UInt64)?
     private var updateTask: Task<Void, Never>?
 
@@ -67,10 +86,12 @@ final class SystemMonitor {
     private func update() {
         let hasCPUBaseline = previousTicks != nil
         updateCPU()
+        if let cores = coreReader.read() { coreUsage = cores }
         updateMemory()
         updateGPU()
         updateDisk()
         updatePower()
+        thermalState = ProcessInfo.processInfo.thermalState
         updateUptime()
 
         guard hasCPUBaseline else { return }
@@ -129,6 +150,20 @@ final class SystemMonitor {
         let appPages = Int64(stats.internal_page_count) - Int64(stats.purgeable_count)
         let usedPages = appPages + Int64(stats.wire_count) + Int64(stats.compressor_page_count)
         memoryUsed = usedPages * pageSize
+        memoryBreakdown = MemoryBreakdown(
+            apps: appPages * pageSize,
+            system: Int64(stats.wire_count) * pageSize,
+            compressed: Int64(stats.compressor_page_count) * pageSize,
+            cached: (Int64(stats.external_page_count) + Int64(stats.purgeable_count)) * pageSize,
+            swap: readSwapUsed()
+        )
+    }
+
+    private func readSwapUsed() -> Int64? {
+        var usage = xsw_usage()
+        var size = MemoryLayout<xsw_usage>.stride
+        guard sysctlbyname("vm.swapusage", &usage, &size, nil, 0) == 0 else { return nil }
+        return Int64(usage.xsu_used)
     }
 
     // MARK: - GPU
@@ -194,6 +229,7 @@ final class SystemMonitor {
     /// Discards the CPU baseline, e.g. after sleep, so the next value isn't averaged across the sleep.
     func resetCPUBaseline() {
         previousTicks = nil
+        coreReader.reset()
     }
 
     func readPowerTelemetry() -> PowerTelemetry? {

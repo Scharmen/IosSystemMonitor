@@ -292,6 +292,32 @@ final class HistoryRecorder {
         refreshStorageInfo()
     }
 
+    // MARK: - Energy today
+
+    /// Energy used since midnight in watt-hours, awake and asleep, or `nil` if no power was recorded.
+    func energyToday(now: Date = .now) -> Double? {
+        let midnight = Calendar.current.startOfDay(for: now)
+        var samples = (try? context.fetch(FetchDescriptor<MetricSample>(predicate: #Predicate { $0.timestamp >= midnight }))) ?? []
+
+        // The sleep that may have begun yesterday and reaches into today.
+        var lastSleep = FetchDescriptor<MetricSample>(
+            predicate: #Predicate { $0.isSleep && $0.timestamp < midnight },
+            sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
+        )
+        lastSleep.fetchLimit = 1
+        samples += (try? context.fetch(lastSleep)) ?? []
+
+        var wattHours: Double?
+        for sample in samples {
+            guard let watts = sample.powerWatts else { continue }
+            let end = sample.timestamp.addingTimeInterval(Double(sample.resolution))
+            let secondsToday = min(sample.powerCoveredSeconds, end.timeIntervalSince(midnight))
+            guard secondsToday > 0 else { continue }
+            wattHours = (wattHours ?? 0) + watts * secondsToday / 3600
+        }
+        return wattHours
+    }
+
     // MARK: - Disk change
 
     /// An earlier disk usage to compare the current one with.

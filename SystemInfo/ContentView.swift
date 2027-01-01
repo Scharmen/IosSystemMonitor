@@ -22,14 +22,15 @@ struct ContentView: View {
     @AppStorage(MenuBarSettingsKey.showCPU) private var showCPU = true
     @AppStorage(MenuBarSettingsKey.showGPU) private var showGPU = false
     @AppStorage(MenuBarSettingsKey.showMemory) private var showMemory = true
-    @AppStorage(MenuBarSettingsKey.memoryStyle) private var memoryStyle = MemoryDisplayStyle.percentage
     @AppStorage(MenuBarSettingsKey.showDisk) private var showDisk = false
     @AppStorage(MenuBarSettingsKey.showPower) private var showPower = true
-    @AppStorage(MenuBarSettingsKey.compact) private var compact = false
 
     @AppStorage(TopProgramsMetric.storageKey) private var topProgramsMetric = TopProgramsMetric.cpu
 
     @State private var topPrograms = TopPrograms()
+
+    private static let panelWidth: CGFloat = 640
+    private static let columnSpacing: CGFloat = 12
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -45,85 +46,23 @@ struct ContentView: View {
             }
             .lineLimit(1)
 
-            UsageRow(
-                title: "CPU",
-                systemImage: "cpu",
-                fraction: monitor.cpuUsage,
-                detail: monitor.cpuUsage.formatted(.percent.precision(.fractionLength(0)))
-            )
+            HStack(alignment: .top, spacing: Self.columnSpacing) {
+                PanelCard(title: "Usage") { usage }
 
-            UsageRow(
-                title: "GPU",
-                systemImage: "square.3.layers.3d",
-                fraction: monitor.gpuUsage,
-                detail: monitor.gpuUsage?.formatted(.percent.precision(.fractionLength(0))) ?? "Not available"
-            )
-
-            UsageRow(
-                title: "Memory",
-                systemImage: "memorychip",
-                fraction: fraction(monitor.memoryUsed, of: monitor.memoryTotal),
-                detail: memoryDetail,
-                parts: memoryParts
-            )
-
-            DiskUsageRow(monitor: monitor)
-
-            UsageRow(
-                title: "Power",
-                systemImage: "bolt.fill",
-                fraction: nil,
-                detail: monitor.powerWatts.map(formattedPower) ?? "Not available"
-            )
-
-            UsageRow(
-                title: "Uptime",
-                systemImage: "power",
-                fraction: nil,
-                detail: monitor.uptime.map(formattedUptime) ?? "Not available"
-            )
-            .help(monitor.bootTime.map { "Your Mac has been running since \($0.formatted(date: .abbreviated, time: .shortened)), including sleep." } ?? "")
-
-            Divider()
-
-            TopProgramsList(programs: topPrograms.programs(for: topProgramsMetric), metric: $topProgramsMetric)
-                // Only measured while the panel is open.
-                .task { await topPrograms.run() }
-
-            Divider()
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Show in Menu Bar")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-
-                Toggle("CPU", isOn: $showCPU)
-                Toggle("GPU", isOn: $showGPU)
-                    .disabled(monitor.gpuUsage == nil)
-                HStack {
-                    Toggle("RAM", isOn: $showMemory)
-                    Spacer()
-                    Picker("RAM Display", selection: $memoryStyle) {
-                        ForEach(MemoryDisplayStyle.allCases) { style in
-                            Text(style.title).tag(style)
-                        }
+                VStack(spacing: Self.columnSpacing) {
+                    PanelCard(title: "Power", fillsHeight: false) { power }
+                    PanelCard(title: nil, fillsHeight: false) {
+                        TopProgramsList(programs: topPrograms.programs(for: topProgramsMetric), metric: $topProgramsMetric)
+                            // Only measured while the panel is open.
+                            .task { await topPrograms.run() }
                     }
-                    .labelsHidden()
-                    .fixedSize()
-                    .disabled(!showMemory)
+                    PanelCard(title: "System") { system }
                 }
-                Toggle("Disk", isOn: $showDisk)
-                Toggle("Power", isOn: $showPower)
-                    .disabled(monitor.powerWatts == nil)
-                Toggle("Compact Menu Bar", isOn: $compact)
-                    .padding(.top, 4)
             }
+            // Both columns are as tall as the taller one, and no taller.
+            .fixedSize(horizontal: false, vertical: true)
 
-            Divider()
-
-            LoginItemRow()
-
-            Divider()
+            menuBarChoice
 
             HStack {
                 Button("Show History…", action: showHistory)
@@ -135,8 +74,95 @@ struct ContentView: View {
                 .keyboardShortcut("q")
             }
         }
-        .padding()
-        .frame(width: 320)
+        .padding(16)
+        .frame(width: Self.panelWidth)
+    }
+
+    // MARK: - Cards
+
+    @ViewBuilder
+    private var usage: some View {
+        UsageRow(
+            title: "CPU",
+            systemImage: "cpu",
+            fraction: monitor.cpuUsage,
+            detail: monitor.cpuUsage.formatted(.percent.precision(.fractionLength(0)))
+        )
+        if !monitor.coreUsage.isEmpty {
+            CoreBars(cores: monitor.coreUsage)
+        }
+
+        UsageRow(
+            title: "GPU",
+            systemImage: "square.3.layers.3d",
+            fraction: monitor.gpuUsage,
+            detail: monitor.gpuUsage?.formatted(.percent.precision(.fractionLength(0))) ?? "Not available"
+        )
+
+        UsageRow(
+            title: "Memory",
+            systemImage: "memorychip",
+            fraction: fraction(monitor.memoryUsed, of: monitor.memoryTotal),
+            detail: memoryDetail,
+            parts: memoryParts
+        )
+        if let breakdown = monitor.memoryBreakdown {
+            MemoryBreakdownView(breakdown: breakdown)
+        }
+
+        DiskUsageRow(monitor: monitor)
+    }
+
+    @ViewBuilder
+    private var power: some View {
+        UsageRow(
+            title: "Power",
+            systemImage: "bolt.fill",
+            fraction: nil,
+            detail: monitor.powerWatts.map(formattedPower) ?? "Not available"
+        )
+        EnergyTodayRow()
+    }
+
+    @ViewBuilder
+    private var system: some View {
+        UsageRow(
+            title: "Thermal State",
+            systemImage: "thermometer.medium",
+            fraction: nil,
+            detail: monitor.thermalState.title,
+            detailColor: monitor.thermalState.color
+        )
+        .help("macOS doesn't tell apps the temperature, only whether the Mac has to slow down because of heat.")
+
+        UsageRow(
+            title: "Uptime",
+            systemImage: "power",
+            fraction: nil,
+            detail: monitor.uptime.map(formattedUptime) ?? "Not available"
+        )
+        .help(monitor.bootTime.map { "Your Mac has been running since \($0.formatted(date: .abbreviated, time: .shortened)), including sleep." } ?? "")
+
+        LoginItemRow()
+    }
+
+    /// Which values appear in the menu bar. How they look is chosen in the settings.
+    private var menuBarChoice: some View {
+        HStack(spacing: 6) {
+            Text("Show in Menu Bar")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .padding(.trailing, 4)
+            Toggle("CPU", isOn: $showCPU)
+            Toggle("GPU", isOn: $showGPU)
+                .disabled(monitor.gpuUsage == nil)
+            Toggle("RAM", isOn: $showMemory)
+            Toggle("Disk", isOn: $showDisk)
+            Toggle("Power", isOn: $showPower)
+                .disabled(monitor.powerWatts == nil)
+        }
+        .toggleStyle(.button)
+        .buttonBorderShape(.capsule)
     }
 
     /// The app's version and build, e.g. "1.0 (20261230.2145)". Without the word "Version", so it fits next to the name.
@@ -183,6 +209,113 @@ struct ContentView: View {
     }
 }
 
+/// One area of the panel, set apart from the background.
+private struct PanelCard<Content: View>: View {
+    let title: String?
+    /// Whether the card grows to the height of its column.
+    var fillsHeight = true
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let title {
+                Text(title)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            content
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: fillsHeight ? .infinity : nil, alignment: .topLeading)
+        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+    }
+}
+
+/// What the RAM is used for, in two columns below the memory bar.
+private struct MemoryBreakdownView: View {
+    let breakdown: MemoryBreakdown
+
+    var body: some View {
+        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 3) {
+            GridRow {
+                entry("Apps", breakdown.apps)
+                    .help("Memory used by programs")
+                entry("Cached", breakdown.cached)
+                    .help("Files kept in otherwise free memory. macOS gives this memory up as soon as a program needs it.")
+            }
+            GridRow {
+                entry("System", breakdown.system)
+                    .help("Memory that always has to stay in RAM (wired)")
+                if let swap = breakdown.swap {
+                    entry("Swap", swap)
+                        .help("Memory moved to the disk because the RAM was full")
+                }
+            }
+            GridRow {
+                entry("Compressed", breakdown.compressed)
+                    .help("Memory of programs that macOS compressed to save space")
+            }
+        }
+        .font(.caption)
+    }
+
+    private func entry(_ title: String, _ bytes: Int64) -> some View {
+        HStack {
+            Text(title)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 4)
+            Text(bytes.formatted(.byteCount(style: .memory)))
+                .monospacedDigit()
+        }
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The energy used since midnight, with its cost if a price is set.
+private struct EnergyTodayRow: View {
+    /// Missing in previews.
+    @Environment(HistoryRecorder.self) private var recorder: HistoryRecorder?
+    @AppStorage(SettingsKey.pricePerKWh) private var pricePerKWh = 0.0
+    @State private var wattHours: Double?
+
+    var body: some View {
+        UsageRow(title: "Energy Today", systemImage: "powerplug.fill", fraction: nil, detail: detail)
+            .help("Energy recorded since midnight, including sleep. Time when the app wasn't running is missing.")
+            // Goes up with every new recorded value.
+            .task(id: recorder?.revision) {
+                wattHours = recorder?.energyToday()
+            }
+    }
+
+    private var detail: String {
+        guard let wattHours else { return "Not available" }
+        guard pricePerKWh > 0 else { return formattedEnergy(wattHours) }
+        return "\(formattedEnergy(wattHours)) · \(formattedCost(wattHours: wattHours, pricePerKWh: pricePerKWh))"
+    }
+}
+
+extension ProcessInfo.ThermalState {
+    var title: String {
+        switch self {
+        case .nominal: "Normal"
+        case .fair: "Slightly Elevated"
+        case .serious: "High"
+        case .critical: "Critical"
+        @unknown default: "Unknown"
+        }
+    }
+
+    /// Stands out once the Mac slows down noticeably.
+    var color: Color {
+        switch self {
+        case .serious: .orange
+        case .critical: .red
+        default: .secondary
+        }
+    }
+}
+
 /// One colored section of a usage bar, e.g. the GPU's share of the memory.
 struct UsagePart: Identifiable {
     let title: String
@@ -204,14 +337,21 @@ struct UsageRow: View {
     let detail: String
     /// Splits the filled part of the bar into colors, with a legend below. Empty for a plain bar.
     var parts: [UsagePart] = []
+    var detailColor = Color.secondary
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Label(title, systemImage: systemImage)
+                Label {
+                    Text(title)
+                } icon: {
+                    // The symbols differ in width; this lines up the titles.
+                    Image(systemName: systemImage)
+                        .frame(width: 20)
+                }
                 Spacer()
                 Text(detail)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(detailColor)
                     .monospacedDigit()
             }
             if !parts.isEmpty {
