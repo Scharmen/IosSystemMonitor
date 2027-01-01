@@ -2,7 +2,7 @@
 
 System & Power Monitor is a small Mac app that lives in your menu bar. It shows **CPU, GPU, RAM, disk, network and power consumption** at a glance and keeps a **history**, so you can see how these values change over time, including how much energy your Mac uses while it sleeps.
 
-> **Current version: 1.0.** Feedback and bug reports are welcome in [Issues](https://github.com/Scharmen/IosSystemMonitor/issues). Answers to common questions are on the [support page](SUPPORT.md).
+> The current version is on the [releases page](https://github.com/Scharmen/IosSystemMonitor/releases/latest). Feedback and bug reports are welcome in [Issues](https://github.com/Scharmen/IosSystemMonitor/issues). Answers to common questions are on the [support page](SUPPORT.md).
 
 
 ---
@@ -71,7 +71,7 @@ System & Power Monitor is a small Mac app that lives in your menu bar. It shows 
 
 ## Installation
 
-1. Download **`SystemPowerMonitor-1.0.dmg`** from the [latest release](https://github.com/Scharmen/IosSystemMonitor/releases).
+1. Download the **DMG file** (`SystemPowerMonitor-….dmg`) from the [latest release](https://github.com/Scharmen/IosSystemMonitor/releases).
 2. Open the DMG and drag **System & Power Monitor** onto the **Applications** folder.
 3. Open System & Power Monitor from your Applications folder. It appears in the **menu bar** (top right), not in the Dock.
 
