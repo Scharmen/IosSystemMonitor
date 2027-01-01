@@ -43,7 +43,7 @@ struct SettingsView: View {
             } header: {
                 Text("Menu Bar")
             } footer: {
-                Text("Choose which values appear in the menu bar at the bottom of the panel.")
+                Text("Use the buttons at the bottom of the panel to choose which values appear in the menu bar.")
             }
 
             Section {

@@ -342,7 +342,13 @@ struct UsageRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Label(title, systemImage: systemImage)
+                Label {
+                    Text(title)
+                } icon: {
+                    // The symbols differ in width; this lines up the titles.
+                    Image(systemName: systemImage)
+                        .frame(width: 20)
+                }
                 Spacer()
                 Text(detail)
                     .foregroundStyle(detailColor)

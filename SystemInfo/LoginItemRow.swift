@@ -183,6 +183,8 @@ private struct LoginItemGuideView: View {
                 Text(note)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
+                    // Selectable text is drawn a little taller than it is measured.
+                    .padding(.bottom, 3)
             }
             HStack {
                 if guide.offersSettings {

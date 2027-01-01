@@ -117,7 +117,7 @@ struct CoreBars: View {
         .accessibilityValue(cores.map(Self.percent).joined(separator: ", "))
     }
 
-    private static func percent(_ usage: Double) -> String {
+    nonisolated private static func percent(_ usage: Double) -> String {
         usage.formatted(.percent.precision(.fractionLength(0)))
     }
 }
