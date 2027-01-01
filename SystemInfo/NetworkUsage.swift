@@ -58,15 +58,10 @@ struct NetworkReader {
         return NetworkReading(received: Int64(received), sent: Int64(sent), seconds: time - previousTime)
     }
 
-    /// How much a counter grew. A lower value than before means that it started over: either because
-    /// it reached 4 GiB (seen on some versions of macOS), or because the interface was reset.
+    /// How much a counter grew. The counters have 64 bits (they go on past 4 GiB), so a lower value
+    /// than before means that the interface was reset.
     static func difference(from before: UInt64, to now: UInt64) -> UInt64 {
-        if now >= before { return now - before }
-        let limit: UInt64 = 1 << 32
-        guard before < limit else { return 0 }
-        let wrapped = now + (limit - before)
-        // Far too much for a few seconds, so it wasn't the 4 GiB limit.
-        return wrapped < limit / 2 ? wrapped : 0
+        now >= before ? now - before : 0
     }
 
     /// The counters of all Wi-Fi and Ethernet interfaces, which macOS names "en0", "en1" and so on.
@@ -189,7 +184,23 @@ private nonisolated struct SparklineShape: Shape {
 
 /// Formats an amount of data like "3.2 GB".
 nonisolated func formattedData(_ bytes: Int64) -> String {
-    bytes.formatted(.byteCount(style: .file, allowedUnits: [.kb, .mb, .gb, .tb], spellsOutZero: false))
+    // Less than 1 kB would be written as "400 bytes", even though only larger units are allowed.
+    guard bytes >= 1000 else { return "0 kB" }
+    return bytes.formatted(.byteCount(style: .file, allowedUnits: [.kb, .mb, .gb, .tb], spellsOutZero: false))
+}
+
+/// Formats a speed with at most three digits, like "12 MB/s", so that it stays narrow in the menu bar.
+nonisolated func formattedShortSpeed(_ bytesPerSecond: Double) -> String {
+    /// Rounded values below this still have at most three digits.
+    let limit = 999.5
+    var value = bytesPerSecond / 1000
+    var unit = "kB/s"
+    for larger in ["MB/s", "GB/s"] where value >= limit {
+        value /= 1000
+        unit = larger
+    }
+    let decimals = unit != "kB/s" && value < 9.95 ? 1 : 0
+    return "\(value.formatted(.number.precision(.fractionLength(decimals)))) \(unit)"
 }
 
 /// Formats a speed like "12.4 MB/s".

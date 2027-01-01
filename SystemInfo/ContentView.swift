@@ -29,6 +29,7 @@ struct ContentView: View {
     @AppStorage(TopProgramsMetric.storageKey) private var topProgramsMetric = TopProgramsMetric.cpu
 
     @State private var topPrograms = TopPrograms()
+    @State private var loginItemGuide: LoginItemGuide?
 
     private static let panelWidth: CGFloat = 640
     private static let columnSpacing: CGFloat = 12
@@ -50,15 +51,20 @@ struct ContentView: View {
             HStack(alignment: .top, spacing: Self.columnSpacing) {
                 VStack(spacing: Self.columnSpacing) {
                     PanelCard(title: "Usage", fillsHeight: false) { usage }
+                        // Otherwise the disk section shrinks its text to fit a shorter card.
+                        .fixedSize(horizontal: false, vertical: true)
                     PanelCard(title: "Power") { power }
                 }
 
                 VStack(spacing: Self.columnSpacing) {
                     PanelCard(title: "Network", fillsHeight: false) { NetworkPanelSection(monitor: monitor) }
-                    PanelCard(title: nil, fillsHeight: false) {
-                        TopProgramsList(programs: topPrograms.programs(for: topProgramsMetric), metric: $topProgramsMetric)
-                            // Only measured while the panel is open.
-                            .task { await topPrograms.run() }
+                    // The guide takes its place, so that the panel still fits on small screens.
+                    if loginItemGuide == nil {
+                        PanelCard(title: nil, fillsHeight: false) {
+                            TopProgramsList(programs: topPrograms.programs(for: topProgramsMetric), metric: $topProgramsMetric)
+                                // Only measured while the panel is open.
+                                .task { await topPrograms.run() }
+                        }
                     }
                     PanelCard(title: "System") { system }
                 }
@@ -147,7 +153,7 @@ struct ContentView: View {
         )
         .help(monitor.bootTime.map { "Your Mac has been running since \($0.formatted(date: .abbreviated, time: .shortened)), including sleep." } ?? "")
 
-        LoginItemRow()
+        LoginItemRow(guide: $loginItemGuide)
     }
 
     /// Which values appear in the menu bar. How they look is chosen in the settings.
@@ -304,7 +310,7 @@ extension ProcessInfo.ThermalState {
     var title: String {
         switch self {
         case .nominal: "Normal"
-        case .fair: "Slightly Elevated"
+        case .fair: "Elevated"
         case .serious: "High"
         case .critical: "Critical"
         @unknown default: "Unknown"

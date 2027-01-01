@@ -307,7 +307,7 @@ struct MetricChart: View {
     }
 
     /// The thermal state jumps from one level to the next and stays there.
-    private var interpolation: InterpolationMethod { metric == .thermal ? .stepStart : .linear }
+    private var interpolation: InterpolationMethod { metric == .thermal ? .stepEnd : .linear }
 }
 
 extension MetricChart {

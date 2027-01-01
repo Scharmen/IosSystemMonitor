@@ -26,7 +26,7 @@ System & Power Monitor is a small Mac app that lives in your menu bar. It shows 
 
 **Energy today:** what your Mac used since midnight, with the cost if you set an electricity price.
 
-**Thermal state:** normal, slightly elevated, high or critical. It tells you whether your Mac has to slow down because of heat. macOS doesn't offer apps the temperature itself or the fan speed.
+**Thermal state:** normal, elevated, high or critical. It tells you whether your Mac has to slow down because of heat. macOS doesn't offer apps the temperature itself or the fan speed.
 
 **Uptime:** the panel shows how long your Mac has been running since it was last started, including sleep. Hover over it to see when that was.
 
