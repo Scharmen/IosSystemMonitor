@@ -82,7 +82,7 @@ struct DiskUsageContent: View {
                         .monospacedDigit()
                 }
                 Spacer(minLength: 8)
-                Button("What uses space…", action: Self.openStorageSettings)
+                Button("What uses space…") { Self.openStorageSettings() }
                     .buttonStyle(.link)
                     .help("Opens the storage settings of macOS")
             }

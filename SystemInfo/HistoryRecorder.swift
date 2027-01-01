@@ -311,9 +311,9 @@ final class HistoryRecorder {
         )
         descriptor.fetchLimit = 1
         guard let sample = try? context.fetch(descriptor).first else { return nil }
-        let days = Int((now.timeIntervalSince(sample.timestamp) / 86_400).rounded())
+        let days = now.timeIntervalSince(sample.timestamp) / 86_400
         guard days >= 2 else { return nil }
-        return DiskBaseline(used: sample.diskUsed, total: sample.diskTotal, days: days)
+        return DiskBaseline(used: sample.diskUsed, total: sample.diskTotal, days: Int(days.rounded()))
     }
 
     // MARK: - Maintenance
