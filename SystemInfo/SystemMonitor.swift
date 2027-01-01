@@ -26,8 +26,8 @@ struct MemoryBreakdown: Equatable {
 final class SystemMonitor {
     /// CPU usage across all cores, in the range 0...1.
     private(set) var cpuUsage: Double = 0
-    /// Usage of each CPU core, grouped by the kind of core. Empty until it can be measured.
-    private(set) var coreGroups: [CoreGroup] = []
+    /// Usage of each CPU core, in the range 0...1. Empty until it can be measured.
+    private(set) var coreUsage: [Double] = []
     /// GPU usage in the range 0...1, or `nil` if the graphics driver doesn't report it.
     private(set) var gpuUsage: Double?
     private(set) var memoryUsed: Int64 = 0
@@ -86,7 +86,7 @@ final class SystemMonitor {
     private func update() {
         let hasCPUBaseline = previousTicks != nil
         updateCPU()
-        if let groups = coreReader.read() { coreGroups = groups }
+        if let cores = coreReader.read() { coreUsage = cores }
         updateMemory()
         updateGPU()
         updateDisk()

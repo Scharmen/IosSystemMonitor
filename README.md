@@ -18,7 +18,7 @@ System & Power Monitor is a small Mac app that lives in your menu bar. It shows 
 
 **Disk space:** the panel shows how much space is available. The bar tells used space apart from **purgeable** space, which macOS frees by itself when it's needed and which therefore counts as available. Below that you see how the usage changed in the last 30 days (as far as the history goes back), a warning when less than 10% is available, and a link to the storage settings of macOS.
 
-**CPU cores:** a small bar for each core shows how busy it is, with fast and efficient cores apart. Hover over a bar to see its value.
+**CPU cores:** a small bar for each core shows how busy it is. Hover over a bar to see its value. Below them you see how many cores of each kind your Mac has; macOS doesn't tell apps which bar belongs to which kind.
 
 **Memory in detail:** below the memory bar you see what the RAM is used for: apps, system and compressed memory (together the used memory), files cached in otherwise free memory, and swap, which is memory moved to the disk.
 

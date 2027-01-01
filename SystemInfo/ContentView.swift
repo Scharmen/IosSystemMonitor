@@ -29,10 +29,8 @@ struct ContentView: View {
 
     @State private var topPrograms = TopPrograms()
 
-    /// Width of the whole panel, and of the content inside a card: two columns, minus all paddings.
     private static let panelWidth: CGFloat = 640
     private static let columnSpacing: CGFloat = 12
-    private static let cardContentWidth = (panelWidth - 2 * 16 - columnSpacing) / 2 - 2 * PanelCard<EmptyView>.padding
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -90,8 +88,8 @@ struct ContentView: View {
             fraction: monitor.cpuUsage,
             detail: monitor.cpuUsage.formatted(.percent.precision(.fractionLength(0)))
         )
-        if !monitor.coreGroups.isEmpty {
-            CoreBars(groups: monitor.coreGroups, availableWidth: Self.cardContentWidth)
+        if !monitor.coreUsage.isEmpty {
+            CoreBars(cores: monitor.coreUsage)
         }
 
         UsageRow(
@@ -213,8 +211,6 @@ struct ContentView: View {
 
 /// One area of the panel, set apart from the background.
 private struct PanelCard<Content: View>: View {
-    static var padding: CGFloat { 12 }
-
     let title: String?
     /// Whether the card grows to the height of its column.
     var fillsHeight = true
@@ -229,7 +225,7 @@ private struct PanelCard<Content: View>: View {
             }
             content
         }
-        .padding(Self.padding)
+        .padding(12)
         .frame(maxWidth: .infinity, maxHeight: fillsHeight ? .infinity : nil, alignment: .topLeading)
         .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
     }
