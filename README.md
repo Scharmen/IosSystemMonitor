@@ -1,6 +1,6 @@
 # System & Power Monitor for the macOS Menu Bar
 
-System & Power Monitor is a small Mac app that lives in your menu bar. It shows **CPU, GPU, RAM, disk and power consumption** at a glance and keeps a **history**, so you can see how these values change over time, including how much energy your Mac uses while it sleeps.
+System & Power Monitor is a small Mac app that lives in your menu bar. It shows **CPU, GPU, RAM, disk, network and power consumption** at a glance and keeps a **history**, so you can see how these values change over time, including how much energy your Mac uses while it sleeps.
 
 > **Current version: 1.0.** Feedback and bug reports are welcome in [Issues](https://github.com/Scharmen/IosSystemMonitor/issues). Answers to common questions are on the [support page](SUPPORT.md).
 
@@ -10,7 +10,7 @@ System & Power Monitor is a small Mac app that lives in your menu bar. It shows 
 ## Features
 
 **In the menu bar**
-- Live values, updated every 2 seconds: ⚙️ CPU · 🎮 GPU · 🧠 RAM · 💽 Disk · ⚡ Power (watts)
+- Live values, updated every 2 seconds: ⚙️ CPU · 🎮 GPU · 🧠 RAM · 💽 Disk · 🌐 Network · ⚡ Power (watts)
 - You choose what's shown: switch the values on or off at the bottom of the panel
 - RAM can be shown as **percentage**, **used**, **used / total** or **available**
 
@@ -22,9 +22,11 @@ System & Power Monitor is a small Mac app that lives in your menu bar. It shows 
 
 **Memory in detail:** below the memory bar you see what the RAM is used for: apps, system and compressed memory (together the used memory), files cached in otherwise free memory, and swap, which is memory moved to the disk.
 
+**Network:** current download and upload speed, a curve of the last three minutes, and how much data was transferred today. This covers Wi-Fi and Ethernet, including your local network. Traffic through a VPN counts once.
+
 **Energy today:** what your Mac used since midnight, with the cost if you set an electricity price.
 
-**Thermal state:** normal, slightly elevated, high or critical. It tells you whether your Mac has to slow down because of heat. macOS doesn't offer apps the temperature itself or the fan speed.
+**Thermal state:** normal, elevated, high or critical. It tells you whether your Mac has to slow down because of heat. macOS doesn't offer apps the temperature itself or the fan speed.
 
 **Uptime:** the panel shows how long your Mac has been running since it was last started, including sleep. Hover over it to see when that was.
 
@@ -34,11 +36,13 @@ System & Power Monitor is a small Mac app that lives in your menu bar. It shows 
 
 **History window**
 - One toolbar sets the time span for everything: **1 hour, 24 hours, 7 days, 30 days, 1 year or everything**, with arrows to step back and forward in time
-- **Overview:** cards with the key values (CPU, GPU, memory, power, energy and cost, disk, time asleep, uptime) and charts for CPU, GPU, power, memory and disk. The memory chart shows how much belongs to the CPU (apps and system, blue) and how much to the GPU (turquoise)
+- **Overview:** cards with the key values (CPU, GPU, memory, power, energy and cost, network, disk, time asleep, uptime) and charts for CPU, GPU, power, memory, network, thermal state and disk. The memory chart shows how much belongs to the CPU (apps and system, blue) and how much to the GPU (turquoise)
 - **Drag across a chart to zoom in**, down to individual 30-second values; **Zoom Out** goes back one step. Swipe sideways with two fingers to move through time
 - Hover over a chart to see the exact time and value right next to the mouse, on all charts at once
 - The lighter band around each line shows the **lowest and highest value**, so short spikes stay visible even over long time spans
 - **Hide gaps:** squeezes out the time your Mac was asleep or off, so the charts only show recorded time (the gaps stay visible as narrow bands)
+- **Network:** the data received and sent per hour, day or month, and the speed over time with its peaks. Recording begins with version 1.1
+- **Thermal state:** a chart on the overview shows when your Mac got warm and had to slow down. Recording begins with version 1.1
 - **Energy:** a bar chart of the energy used per hour, day or month, split into awake and asleep, with totals and cost for the selected time span
 - **Programs:** the five programs that used the most **CPU** and **GPU** in the selected time span, with their average share
 - **Sleep:** a sortable table of every sleep with when, how long, how much energy it used (Wh) and the average power
@@ -52,7 +56,7 @@ System & Power Monitor is a small Mac app that lives in your menu bar. It shows 
 - You choose how long history is kept: 1 day, 1 week, 1 month, 3 months, 1 year, **a custom number of years (1–50)** or unlimited
 - Recording pauses automatically if your disk has less than 1 GB free
 
-**Private by design:** all data stays on your Mac. The app makes no network connections.
+**Private by design:** all data stays on your Mac. The app makes no network connections. It only reads how much data your Mac transfers, not what it is or where it goes.
 
 ---
 
@@ -88,7 +92,7 @@ The **?** next to it explains how it works. If macOS refuses (*"Operation not pe
 | What you want | How |
 |---|---|
 | See all values | Click the System & Power Monitor item in the menu bar |
-| Change what's in the menu bar | Click **CPU / GPU / RAM / Disk / Power** at the bottom of the panel |
+| Change what's in the menu bar | Click **CPU / GPU / RAM / Disk / Network / Power** at the bottom of the panel |
 | Change how RAM is shown, or make the menu bar compact | **Settings… → Menu Bar** |
 | Open the history | **Show History…** in the panel |
 | Look at a short time span in detail | Drag across any chart in the history; **Zoom Out** in the toolbar goes back |
@@ -145,6 +149,7 @@ The files are written to the `dist/` folder. The script needs Python 3 and an in
 |---|---|
 | `SystemMonitor.swift` | Reads CPU, GPU, memory, disk and power from macOS |
 | `CoreUsage.swift` | Measures each CPU core and draws the core bars |
+| `NetworkUsage.swift` | Measures the network traffic and draws the panel's network section |
 | `DiskUsageRow.swift` | The panel's disk section |
 | `TopPrograms.swift` | Finds the programs that use the most CPU and GPU |
 | `ProgramRecorder.swift`, `ProgramSample.swift` | Record which programs use the most CPU and GPU, in a separate database file |
@@ -155,7 +160,7 @@ The files are written to the `dist/` folder. The script needs Python 3 and an in
 | `History/HistoryStore.swift` | Which time span is shown; zooming, paging and panning |
 | `History/HistoryLoader.swift` | Reads the database in the background and prepares charts, totals and energy bars |
 | `History/HistoryModels.swift` | The value types the history window works with |
-| `History/OverviewPage.swift`, `ProgramsPage.swift`, `EnergyPage.swift`, `SleepPage.swift`, `UptimePage.swift` | The five pages of the history window |
+| `History/OverviewPage.swift`, `ProgramsPage.swift`, `NetworkPage.swift`, `EnergyPage.swift`, `SleepPage.swift`, `UptimePage.swift` | The six pages of the history window |
 | `History/MetricChart.swift` | One chart with tooltip, zoom selection and min–max band |
 | `History/MouseTrackingView.swift` | Mouse position and dragging over a chart |
 | `History/GapTimeline.swift` | The squeezed time axis for "Hide gaps" |

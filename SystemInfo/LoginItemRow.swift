@@ -9,7 +9,8 @@ import SwiftUI
 /// The "Start at Login" switch, with a short guide that explains it and helps when macOS refuses.
 struct LoginItemRow: View {
     @State private var isEnabled = SMAppService.mainApp.status == .enabled
-    @State private var guide: LoginItemGuide?
+    /// Kept by the panel, which makes room while the guide is open.
+    @Binding var guide: LoginItemGuide?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {

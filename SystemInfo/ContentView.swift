@@ -23,11 +23,13 @@ struct ContentView: View {
     @AppStorage(MenuBarSettingsKey.showGPU) private var showGPU = false
     @AppStorage(MenuBarSettingsKey.showMemory) private var showMemory = true
     @AppStorage(MenuBarSettingsKey.showDisk) private var showDisk = false
+    @AppStorage(MenuBarSettingsKey.showNetwork) private var showNetwork = false
     @AppStorage(MenuBarSettingsKey.showPower) private var showPower = true
 
     @AppStorage(TopProgramsMetric.storageKey) private var topProgramsMetric = TopProgramsMetric.cpu
 
     @State private var topPrograms = TopPrograms()
+    @State private var loginItemGuide: LoginItemGuide?
 
     private static let panelWidth: CGFloat = 640
     private static let columnSpacing: CGFloat = 12
@@ -47,14 +49,22 @@ struct ContentView: View {
             .lineLimit(1)
 
             HStack(alignment: .top, spacing: Self.columnSpacing) {
-                PanelCard(title: "Usage") { usage }
+                VStack(spacing: Self.columnSpacing) {
+                    PanelCard(title: "Usage", fillsHeight: false) { usage }
+                        // Otherwise the disk section shrinks its text to fit a shorter card.
+                        .fixedSize(horizontal: false, vertical: true)
+                    PanelCard(title: "Power") { power }
+                }
 
                 VStack(spacing: Self.columnSpacing) {
-                    PanelCard(title: "Power", fillsHeight: false) { power }
-                    PanelCard(title: nil, fillsHeight: false) {
-                        TopProgramsList(programs: topPrograms.programs(for: topProgramsMetric), metric: $topProgramsMetric)
-                            // Only measured while the panel is open.
-                            .task { await topPrograms.run() }
+                    PanelCard(title: "Network", fillsHeight: false) { NetworkPanelSection(monitor: monitor) }
+                    // The guide takes its place, so that the panel still fits on small screens.
+                    if loginItemGuide == nil {
+                        PanelCard(title: nil, fillsHeight: false) {
+                            TopProgramsList(programs: topPrograms.programs(for: topProgramsMetric), metric: $topProgramsMetric)
+                                // Only measured while the panel is open.
+                                .task { await topPrograms.run() }
+                        }
                     }
                     PanelCard(title: "System") { system }
                 }
@@ -143,7 +153,7 @@ struct ContentView: View {
         )
         .help(monitor.bootTime.map { "Your Mac has been running since \($0.formatted(date: .abbreviated, time: .shortened)), including sleep." } ?? "")
 
-        LoginItemRow()
+        LoginItemRow(guide: $loginItemGuide)
     }
 
     /// Which values appear in the menu bar. How they look is chosen in the settings.
@@ -158,6 +168,7 @@ struct ContentView: View {
                 .disabled(monitor.gpuUsage == nil)
             Toggle("RAM", isOn: $showMemory)
             Toggle("Disk", isOn: $showDisk)
+            Toggle("Network", isOn: $showNetwork)
             Toggle("Power", isOn: $showPower)
                 .disabled(monitor.powerWatts == nil)
         }
@@ -299,7 +310,7 @@ extension ProcessInfo.ThermalState {
     var title: String {
         switch self {
         case .nominal: "Normal"
-        case .fair: "Slightly Elevated"
+        case .fair: "Elevated"
         case .serious: "High"
         case .critical: "Critical"
         @unknown default: "Unknown"

@@ -14,6 +14,7 @@ struct MenuBarLabel: View {
     @AppStorage(MenuBarSettingsKey.showMemory) private var showMemory = true
     @AppStorage(MenuBarSettingsKey.memoryStyle) private var memoryStyle = MemoryDisplayStyle.percentage
     @AppStorage(MenuBarSettingsKey.showDisk) private var showDisk = false
+    @AppStorage(MenuBarSettingsKey.showNetwork) private var showNetwork = false
     @AppStorage(MenuBarSettingsKey.showPower) private var showPower = true
     @AppStorage(MenuBarSettingsKey.compact) private var compact = false
 
@@ -57,6 +58,10 @@ struct MenuBarLabel: View {
             let fraction = monitor.diskTotal > 0 ? Double(monitor.diskUsed) / Double(monitor.diskTotal) : 0
             segments.append(MenuBarSegment(symbol: "internaldrive", label: "SSD", text: fraction.formatted(.percent.precision(.fractionLength(0)))))
         }
+        if showNetwork, let network = monitor.recentNetwork.last {
+            segments.append(MenuBarSegment(symbol: "arrow.down", label: "DOWN", text: formattedShortSpeed(network.downloadRate), widestText: "888 MB/s"))
+            segments.append(MenuBarSegment(symbol: "arrow.up", label: "UP", text: formattedShortSpeed(network.uploadRate), widestText: "888 MB/s"))
+        }
         if showPower, let watts = monitor.powerWatts {
             segments.append(MenuBarSegment(symbol: "bolt.fill", label: "PWR", text: formattedPower(watts)))
         }
@@ -79,6 +84,8 @@ private struct MenuBarSegment: Hashable {
     /// Short caption used instead of the symbol in compact mode.
     let label: String
     let text: String
+    /// Keeps room for this text, so that quickly changing values don't push the other menu bar items around.
+    var widestText = ""
 }
 
 private struct MenuBarSegmentsView: View {
@@ -98,15 +105,13 @@ private struct MenuBarSegmentsView: View {
                             Text(segment.label)
                                 .font(.system(size: 7, weight: .semibold))
                                 .opacity(0.7)
-                            Text(segment.text)
+                            value(segment)
                                 .font(.system(size: 11, weight: .medium))
-                                .monospacedDigit()
                         }
                     } else {
                         HStack(spacing: 3) {
                             Image(systemName: segment.symbol)
-                            Text(segment.text)
-                                .monospacedDigit()
+                            value(segment)
                         }
                     }
                 }
@@ -114,6 +119,16 @@ private struct MenuBarSegmentsView: View {
         }
         .font(compact ? nil : Font(NSFont.menuBarFont(ofSize: 0)))
         .foregroundStyle(.black)
+    }
+
+    private func value(_ segment: MenuBarSegment) -> some View {
+        ZStack(alignment: compact ? .center : .leading) {
+            if !segment.widestText.isEmpty {
+                Text(segment.widestText).hidden()
+            }
+            Text(segment.text)
+        }
+        .monospacedDigit()
     }
 }
 

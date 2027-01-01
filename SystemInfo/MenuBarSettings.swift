@@ -12,6 +12,7 @@ enum MenuBarSettingsKey {
     static let showMemory = "menuBar.showMemory"
     static let memoryStyle = "menuBar.memoryStyle"
     static let showDisk = "menuBar.showDisk"
+    static let showNetwork = "menuBar.showNetwork"
     static let showPower = "menuBar.showPower"
     static let compact = "menuBar.compact"
 }

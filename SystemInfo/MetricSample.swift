@@ -45,6 +45,27 @@ nonisolated final class MetricSample {
     /// Seconds inside the slot with a GPU reading; like `powerMeasuredSeconds`.
     var gpuMeasuredSeconds: Int?
 
+    /// Data received and sent during this sample in bytes, and how many seconds of it were measured.
+    /// Amounts, not averages, so condensing adds them up. `nil` for sleep samples and for samples recorded
+    /// before version 1.1, like everything below.
+    var networkReceived: Int64?
+    var networkSent: Int64?
+    var networkSeconds: Double?
+    /// The highest speeds in bytes per second.
+    var downloadMax: Double?
+    var uploadMax: Double?
+    /// The highest `ProcessInfo.ThermalState` as its raw value, from 0 (normal) to 3 (critical).
+    var thermalState: Int?
+
+    /// Average speeds in bytes per second.
+    var downloadRate: Double? { rate(networkReceived) }
+    var uploadRate: Double? { rate(networkSent) }
+
+    private func rate(_ bytes: Int64?) -> Double? {
+        guard let bytes, let networkSeconds, networkSeconds > 0 else { return nil }
+        return Double(bytes) / networkSeconds
+    }
+
     /// Recorded time in seconds, used to weight averages. Assumes the full slot if it isn't known.
     var coveredSeconds: Double { Double(measuredSeconds ?? resolution) }
     /// Time in seconds that `powerWatts` applies to, used to turn it into energy.
@@ -54,7 +75,7 @@ nonisolated final class MetricSample {
         gpuUsage == nil && gpuMemoryUsed == nil ? 0 : Double(gpuMeasuredSeconds ?? measuredSeconds ?? resolution)
     }
 
-    init(timestamp: Date, resolution: Int, cpuUsage: Double, memoryUsed: Int64, memoryTotal: Int64, diskUsed: Int64, diskTotal: Int64, powerWatts: Double?, isSleep: Bool = false, cpuMin: Double? = nil, cpuMax: Double? = nil, powerMin: Double? = nil, powerMax: Double? = nil, measuredSeconds: Int? = nil, powerMeasuredSeconds: Int? = nil, gpuUsage: Double? = nil, gpuMin: Double? = nil, gpuMax: Double? = nil, gpuMemoryUsed: Int64? = nil, gpuMeasuredSeconds: Int? = nil) {
+    init(timestamp: Date, resolution: Int, cpuUsage: Double, memoryUsed: Int64, memoryTotal: Int64, diskUsed: Int64, diskTotal: Int64, powerWatts: Double?, isSleep: Bool = false, cpuMin: Double? = nil, cpuMax: Double? = nil, powerMin: Double? = nil, powerMax: Double? = nil, measuredSeconds: Int? = nil, powerMeasuredSeconds: Int? = nil, gpuUsage: Double? = nil, gpuMin: Double? = nil, gpuMax: Double? = nil, gpuMemoryUsed: Int64? = nil, gpuMeasuredSeconds: Int? = nil, networkReceived: Int64? = nil, networkSent: Int64? = nil, networkSeconds: Double? = nil, downloadMax: Double? = nil, uploadMax: Double? = nil, thermalState: Int? = nil) {
         self.timestamp = timestamp
         self.resolution = resolution
         self.cpuUsage = cpuUsage
@@ -75,6 +96,12 @@ nonisolated final class MetricSample {
         self.gpuMax = gpuMax
         self.gpuMemoryUsed = gpuMemoryUsed
         self.gpuMeasuredSeconds = gpuMeasuredSeconds
+        self.networkReceived = networkReceived
+        self.networkSent = networkSent
+        self.networkSeconds = networkSeconds
+        self.downloadMax = downloadMax
+        self.uploadMax = uploadMax
+        self.thermalState = thermalState
     }
 
     /// Combines samples into one, weighting each by the time it actually covers. The result remembers
@@ -102,6 +129,8 @@ nonisolated final class MetricSample {
             return weight > 0 ? sum / weight : nil
         }
 
+        let networked = samples.filter { $0.networkSeconds != nil }
+
         return MetricSample(
             timestamp: timestamp,
             resolution: resolution,
@@ -122,7 +151,13 @@ nonisolated final class MetricSample {
             gpuMin: samples.compactMap { $0.gpuMin ?? $0.gpuUsage }.min(),
             gpuMax: samples.compactMap { $0.gpuMax ?? $0.gpuUsage }.max(),
             gpuMemoryUsed: gpuMean { $0.gpuMemoryUsed.map(Double.init) }.map { Int64($0) },
-            gpuMeasuredSeconds: Int(samples.reduce(0) { $0 + $1.gpuCoveredSeconds })
+            gpuMeasuredSeconds: Int(samples.reduce(0) { $0 + $1.gpuCoveredSeconds }),
+            networkReceived: networked.isEmpty ? nil : networked.reduce(0) { $0 + ($1.networkReceived ?? 0) },
+            networkSent: networked.isEmpty ? nil : networked.reduce(0) { $0 + ($1.networkSent ?? 0) },
+            networkSeconds: networked.isEmpty ? nil : networked.reduce(0) { $0 + ($1.networkSeconds ?? 0) },
+            downloadMax: networked.compactMap { $0.downloadMax ?? $0.downloadRate }.max(),
+            uploadMax: networked.compactMap { $0.uploadMax ?? $0.uploadRate }.max(),
+            thermalState: samples.compactMap(\.thermalState).max()
         )
     }
 }

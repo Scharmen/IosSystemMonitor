@@ -136,6 +136,10 @@ enum DemoData {
             let cpuMin = max(cpu - Double.random(in: 0.01...0.05, using: &generator), 0.01)
             let gpu = min(max(cpu * 0.6 + Double.random(in: -0.02...0.04, using: &generator), 0), 1)
             let age = now.timeIntervalSince(date) / 86_400
+            // Mostly little traffic, with a download now and then.
+            let download = Double.random(in: 0...1, using: &generator) > 0.97 ? Double.random(in: 5e6...40e6, using: &generator) : 20_000 + 2e6 * daily * Double.random(in: 0...1, using: &generator)
+            let upload = download * Double.random(in: 0.02...0.15, using: &generator)
+            let seconds = Double(resolution)
             let memory = 17.5 + 2.5 * sin(hour / 24 * 2 * .pi) + Double.random(in: -0.3...0.3, using: &generator)
 
             context.insert(MetricSample(
@@ -154,7 +158,14 @@ enum DemoData {
                 gpuUsage: gpu,
                 gpuMin: max(gpu - 0.03, 0),
                 gpuMax: min(gpu + Double.random(in: 0.02...0.12, using: &generator), 1),
-                gpuMemoryUsed: Int64((2.5 + 1.5 * sin(hour / 24 * 2 * .pi) + 6 * gpu) * 1_073_741_824)
+                gpuMemoryUsed: Int64((2.5 + 1.5 * sin(hour / 24 * 2 * .pi) + 6 * gpu) * 1_073_741_824),
+                networkReceived: Int64(download * seconds),
+                networkSent: Int64(upload * seconds),
+                networkSeconds: seconds,
+                downloadMax: download * Double.random(in: 1.1...2, using: &generator),
+                uploadMax: upload * Double.random(in: 1.1...2, using: &generator),
+                // Only a burst of work makes the Mac warm.
+                thermalState: cpu > 0.6 ? 2 : cpu > 0.45 ? 1 : 0
             ))
         }
 

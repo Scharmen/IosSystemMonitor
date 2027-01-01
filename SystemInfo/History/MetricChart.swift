@@ -26,6 +26,10 @@ struct MetricChart: View {
     let timeline: GapTimeline?
     let hover: ChartHover
     let onZoom: (ClosedRange<Date>) -> Void
+    /// A second metric in the same unit, drawn as another line. Leaves out the bands to stay readable.
+    var companion: HistoryMetric?
+    /// Replaces the metric's own name.
+    var title: String?
 
     private var points: [HistoryPoint] { snapshot.points }
 
@@ -35,7 +39,7 @@ struct MetricChart: View {
 
     /// The band between lowest and highest value is only worth drawing if it differs from the average line.
     private var showsBand: Bool {
-        points.contains { point in
+        companion == nil && points.contains { point in
             guard let band = metric.band(point), let value = metric.value(point) else { return false }
             return band.upperBound - band.lowerBound > max(abs(value) * 0.02, 0.0001)
         }
@@ -54,7 +58,8 @@ struct MetricChart: View {
     /// A Y axis that fits the data, so small changes stay readable.
     private var yDomain: ClosedRange<Double> {
         let values = points.compactMap(metric.value)
-        let highs = points.compactMap { metric.band($0)?.upperBound } + values
+        let highs = companion.map { points.compactMap($0.value) + values }
+            ?? points.compactMap { metric.band($0)?.upperBound } + values
         let sleepPower = metric == .power ? snapshot.sleepPeriods.compactMap(\.powerWatts) : []
         let highest = (highs + sleepPower).max() ?? 1
         switch metric {
@@ -62,6 +67,11 @@ struct MetricChart: View {
             return 0...min(max(highest * 1.15, 0.1), 1)
         case .power:
             return 0...max(highest * 1.15, 1)
+        case .download, .upload:
+            // Slower traffic is background noise and stays near the bottom.
+            return 0...max(highest * 1.15, 10_000)
+        case .thermal:
+            return 0...3.2
         case .memory where showsMemorySplit:
             // The two shares can only be compared if the axis starts at zero.
             return 0...max(highest * 1.15, 1)
@@ -88,7 +98,8 @@ struct MetricChart: View {
             // Terabytes are shown with two decimals, so ticks closer than 10 GB would get the same label.
             let smallest = domain.upperBound >= 1_000 * unit ? 10.0 : 0.5
             steps = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1_000, 2_000, 5_000].filter { $0 >= smallest }
-        case .cpu, .gpu, .power: return nil
+        case .thermal: return [0, 1, 2, 3]
+        case .cpu, .gpu, .power, .download, .upload: return nil
         }
         let span = (domain.upperBound - domain.lowerBound) / unit
         guard let step = steps.first(where: { span / $0 <= 4 }) ?? steps.last else { return nil }
@@ -114,17 +125,28 @@ struct MetricChart: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Label {
-                    Text(metric.title)
+                    Text(title ?? metric.title)
                 } icon: {
                     Image(systemName: metric.systemImage)
                         .foregroundStyle(metric.color)
                 }
                 .font(.headline)
                 if showsMemorySplit {
-                    memoryLegend
+                    legend([.cpu, .gpu])
+                } else if let companion {
+                    legend([metric, companion])
                 }
                 Spacer()
-                if let stats = snapshot.stats[metric] {
+                if metric == .thermal, let stats = snapshot.stats[metric] {
+                    Text("Highest: \(metric.format(stats.maximum))")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                } else if let companion, let stats = snapshot.stats[metric], let other = snapshot.stats[companion] {
+                    Text("Average ↓ \(metric.format(stats.average)) · ↑ \(companion.format(other.average))")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                } else if let stats = snapshot.stats[metric] {
                     Text("Average \(metric.format(stats.average)) · highest \(metric.format(stats.maximum))")
                         .font(.callout)
                         .foregroundStyle(.secondary)
@@ -178,6 +200,7 @@ struct MetricChart: View {
                                 startPoint: .top,
                                 endPoint: .bottom
                             ))
+                            .interpolationMethod(interpolation)
                         }
 
                         LineMark(
@@ -187,6 +210,17 @@ struct MetricChart: View {
                         )
                         .foregroundStyle(metric.color)
                         .lineStyle(StrokeStyle(lineWidth: 1.5))
+                        .interpolationMethod(interpolation)
+
+                        if let companion, let other = companion.value(point) {
+                            LineMark(
+                                x: .value("Time", x(point.date)),
+                                y: .value(metric.title, other),
+                                series: .value("Segment", "Companion \(point.segment)")
+                            )
+                            .foregroundStyle(companion.color)
+                            .lineStyle(StrokeStyle(lineWidth: 1.5))
+                        }
                     }
                 }
 
@@ -211,14 +245,19 @@ struct MetricChart: View {
                                 Text(hoveredPoint.date.formatted(date: .abbreviated, time: snapshot.pointDuration < 60 ? .standard : .shortened))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
-                                Text(metric.format(value))
-                                    .font(.callout.weight(.semibold))
+                                if let companion, let other = companion.value(hoveredPoint) {
+                                    Text("↓ \(metric.format(value)) · ↑ \(companion.format(other))")
+                                        .font(.callout.weight(.semibold))
+                                } else {
+                                    Text(metric.format(value))
+                                        .font(.callout.weight(.semibold))
+                                }
                                 if metric == .memory, let gpuMemory = hoveredPoint.gpuMemoryUsed {
                                     Text("CPU \(metric.format(Double(hoveredPoint.memoryUsed - gpuMemory))) · GPU \(metric.format(Double(gpuMemory)))")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                 }
-                                if let band = metric.band(hoveredPoint), band.upperBound - band.lowerBound > 0 {
+                                if companion == nil, let band = metric.band(hoveredPoint), band.upperBound - band.lowerBound > 0 {
                                     Text("\(metric.format(band.lowerBound)) – \(metric.format(band.upperBound))")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
@@ -263,9 +302,12 @@ struct MetricChart: View {
             .chartOverlay { proxy in
                 ChartInteractionLayer(timeline: timeline, proxy: proxy, hover: hover, onZoom: onZoom)
             }
-            .frame(height: 150)
+            .frame(height: metric == .thermal ? 90 : 150)
         }
     }
+
+    /// The thermal state jumps from one level to the next and stays there.
+    private var interpolation: InterpolationMethod { metric == .thermal ? .stepEnd : .linear }
 }
 
 extension MetricChart {
@@ -308,9 +350,9 @@ extension MetricChart {
         .lineStyle(StrokeStyle(lineWidth: 1.5))
     }
 
-    private var memoryLegend: some View {
+    private func legend(_ parts: [HistoryMetric]) -> some View {
         HStack(spacing: 12) {
-            ForEach([HistoryMetric.cpu, .gpu]) { part in
+            ForEach(parts) { part in
                 HStack(spacing: 4) {
                     Circle()
                         .fill(part.color)

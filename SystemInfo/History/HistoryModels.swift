@@ -105,16 +105,23 @@ nonisolated struct HistoryPoint: Identifiable, Sendable {
     let powerWatts: Double?
     let powerMin: Double?
     let powerMax: Double?
+    /// Speeds in bytes per second; `nil` if they weren't recorded.
+    let downloadRate: Double?
+    let downloadMax: Double?
+    let uploadRate: Double?
+    let uploadMax: Double?
+    /// The highest thermal state inside this point's time span, from 0 to 3.
+    let thermalState: Int?
 }
 
 /// The metrics the history window can show, with how each is read and formatted.
 nonisolated enum HistoryMetric: String, CaseIterable, Identifiable, Sendable {
-    case cpu, gpu, memory, power, disk
+    case cpu, gpu, memory, power, disk, download, upload, thermal
 
     var id: Self { self }
 
-    /// The metrics drawn as charts, from top to bottom.
-    static let charted: [HistoryMetric] = [.cpu, .gpu, .power, .memory, .disk]
+    /// The metrics drawn as charts on the overview, from top to bottom. The download chart includes the upload.
+    static let charted: [HistoryMetric] = [.cpu, .gpu, .power, .memory, .download, .thermal, .disk]
 
     var title: String {
         switch self {
@@ -123,6 +130,9 @@ nonisolated enum HistoryMetric: String, CaseIterable, Identifiable, Sendable {
         case .memory: "Memory"
         case .power: "Power"
         case .disk: "Disk"
+        case .download: "Download"
+        case .upload: "Upload"
+        case .thermal: "Thermal State"
         }
     }
 
@@ -133,6 +143,9 @@ nonisolated enum HistoryMetric: String, CaseIterable, Identifiable, Sendable {
         case .memory: "memorychip"
         case .power: "bolt.fill"
         case .disk: "internaldrive"
+        case .download: "arrow.down"
+        case .upload: "arrow.up"
+        case .thermal: "thermometer.medium"
         }
     }
 
@@ -143,6 +156,9 @@ nonisolated enum HistoryMetric: String, CaseIterable, Identifiable, Sendable {
         case .memory: .green
         case .power: .orange
         case .disk: .purple
+        case .download: .blue
+        case .upload: .gpu
+        case .thermal: .red
         }
     }
 
@@ -153,6 +169,9 @@ nonisolated enum HistoryMetric: String, CaseIterable, Identifiable, Sendable {
         case .memory: Double(point.memoryUsed)
         case .power: point.powerWatts
         case .disk: Double(point.diskUsed)
+        case .download: point.downloadRate
+        case .upload: point.uploadRate
+        case .thermal: point.thermalState.map(Double.init)
         }
     }
 
@@ -167,7 +186,13 @@ nonisolated enum HistoryMetric: String, CaseIterable, Identifiable, Sendable {
         case .power:
             guard let low = point.powerMin, let high = point.powerMax, low <= high else { return nil }
             return low...high
-        case .memory, .disk:
+        case .download:
+            guard let average = point.downloadRate, let high = point.downloadMax, average <= high else { return nil }
+            return average...high
+        case .upload:
+            guard let average = point.uploadRate, let high = point.uploadMax, average <= high else { return nil }
+            return average...high
+        case .memory, .disk, .thermal:
             return nil
         }
     }
@@ -178,6 +203,8 @@ nonisolated enum HistoryMetric: String, CaseIterable, Identifiable, Sendable {
         case .memory: Int64(value).formatted(.byteCount(style: .memory))
         case .power: formattedPower(value)
         case .disk: Int64(value).formatted(.byteCount(style: .file))
+        case .download, .upload: formattedSpeed(value)
+        case .thermal: ["Normal", "Elevated", "High", "Critical"][min(max(Int(value), 0), 3)]
         }
     }
 }
@@ -265,6 +292,20 @@ nonisolated struct EnergySummary: Sendable {
     var asleepAverageWatts: Double? { asleepSeconds > 0 ? asleepWattHours / (asleepSeconds / 3600) : nil }
 }
 
+/// Data received and sent during one bar of the network chart, in bytes.
+nonisolated struct NetworkBar: Identifiable, Sendable {
+    var id: Date { interval.start }
+    let interval: DateInterval
+    var received = 0.0
+    var sent = 0.0
+}
+
+/// Data received and sent in the visible time span, in bytes.
+nonisolated struct NetworkSummary: Sendable {
+    var received: Int64 = 0
+    var sent: Int64 = 0
+}
+
 /// The top programs in the visible time span.
 nonisolated struct ProgramHistory: Sendable {
     let cpu: [ProgramShare]
@@ -287,7 +328,11 @@ nonisolated struct HistorySnapshot: Sendable {
     /// `nil` if no power was recorded in the time span.
     var energy: EnergySummary?
     var energyBars: [EnergyBar] = []
+    /// The size of the bars for energy and network.
     var energyGranularity = EnergyGranularity.hour
+    /// `nil` if no network activity was recorded in the time span.
+    var network: NetworkSummary?
+    var networkBars: [NetworkBar] = []
     /// `nil` if no programs were recorded in the time span.
     var programs: ProgramHistory?
     /// Disk usage at the start of the time span, to show how much it changed.

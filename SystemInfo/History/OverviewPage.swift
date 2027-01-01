@@ -35,7 +35,9 @@ struct OverviewPage: View {
                                 snapshot: snapshot,
                                 timeline: hideGaps ? snapshot.timeline : nil,
                                 hover: hover,
-                                onZoom: store.zoom
+                                onZoom: store.zoom,
+                                companion: metric == .download ? .upload : nil,
+                                title: metric == .download ? "Network" : nil
                             )
                         }
 
@@ -89,6 +91,18 @@ struct OverviewPage: View {
                         : "Set a price in Settings to see the cost"
                 ) {
                     EmptyView()
+                }
+            }
+
+            if let network = snapshot.network {
+                MetricCard(
+                    title: "Network",
+                    systemImage: "network",
+                    tint: HistoryMetric.download.color,
+                    value: "↓ \(formattedData(network.received))",
+                    detail: "↑ \(formattedData(network.sent)) sent"
+                ) {
+                    Sparkline(values: snapshot.points.compactMap(\.downloadRate), color: HistoryMetric.download.color)
                 }
             }
 
