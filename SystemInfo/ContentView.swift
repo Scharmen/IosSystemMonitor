@@ -67,12 +67,7 @@ struct ContentView: View {
                 parts: memoryParts
             )
 
-            UsageRow(
-                title: "Disk",
-                systemImage: "internaldrive",
-                fraction: fraction(monitor.diskUsed, of: monitor.diskTotal),
-                detail: "\(monitor.diskUsed.formatted(.byteCount(style: .file))) of \(monitor.diskTotal.formatted(.byteCount(style: .file)))"
-            )
+            DiskUsageRow(monitor: monitor)
 
             UsageRow(
                 title: "Power",
@@ -189,17 +184,19 @@ struct ContentView: View {
 }
 
 /// One colored section of a usage bar, e.g. the GPU's share of the memory.
-private struct UsagePart: Identifiable {
+struct UsagePart: Identifiable {
     let title: String
     let color: Color
     /// Share of the whole bar, in the range 0...1.
     let fraction: Double
     let detail: String
+    /// `false` for what the empty part of the bar stands for, which is only listed in the legend.
+    var isInBar = true
 
     var id: String { title }
 }
 
-private struct UsageRow: View {
+struct UsageRow: View {
     let title: String
     let systemImage: String
     /// Fill level of the progress bar; pass `nil` for values without a natural maximum.
@@ -218,7 +215,7 @@ private struct UsageRow: View {
                     .monospacedDigit()
             }
             if !parts.isEmpty {
-                SplitBar(parts: parts)
+                SplitBar(parts: parts.filter(\.isInBar))
                 legend
             } else if let fraction {
                 ProgressView(value: fraction)

@@ -22,7 +22,10 @@ final class SystemMonitor {
     /// Everything in `memoryUsed` that isn't used by the GPU, i.e. apps and the system.
     var cpuMemoryUsed: Int64? { gpuMemoryUsed.map { memoryUsed - $0 } }
     let memoryTotal = Int64(ProcessInfo.processInfo.physicalMemory)
+    /// Used disk space without `diskPurgeable`.
     private(set) var diskUsed: Int64 = 0
+    /// Roughly how much space macOS would free by itself when it's needed, e.g. caches.
+    private(set) var diskPurgeable: Int64 = 0
     private(set) var diskTotal: Int64 = 0
     /// Total system power draw in watts, or `nil` if the Mac doesn't report it (e.g. desktops without a battery).
     private(set) var powerWatts: Double?
@@ -153,13 +156,15 @@ final class SystemMonitor {
     // MARK: - Disk
 
     private func updateDisk() {
-        let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey]
+        let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityKey, .volumeAvailableCapacityForImportantUsageKey]
         guard let values = try? URL(filePath: "/").resourceValues(forKeys: keys),
               let total = values.volumeTotalCapacity,
               let available = values.volumeAvailableCapacityForImportantUsage
         else { return }
         diskTotal = Int64(total)
         diskUsed = Int64(total) - available
+        // `available` counts purgeable space as available, the plain capacity doesn't.
+        diskPurgeable = values.volumeAvailableCapacity.map { max(available - Int64($0), 0) } ?? 0
     }
 
     // MARK: - Uptime

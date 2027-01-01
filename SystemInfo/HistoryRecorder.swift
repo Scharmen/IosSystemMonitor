@@ -292,6 +292,30 @@ final class HistoryRecorder {
         refreshStorageInfo()
     }
 
+    // MARK: - Disk change
+
+    /// An earlier disk usage to compare the current one with.
+    struct DiskBaseline {
+        let used: Int64
+        let total: Int64
+        /// How long ago it was recorded.
+        let days: Int
+    }
+
+    /// The oldest disk usage recorded in the last 30 days, or `nil` if the history is shorter than two days.
+    func diskBaseline(now: Date = .now) -> DiskBaseline? {
+        let cutoff = now.addingTimeInterval(-30 * 86_400)
+        var descriptor = FetchDescriptor<MetricSample>(
+            predicate: #Predicate { $0.timestamp >= cutoff && !$0.isSleep },
+            sortBy: [SortDescriptor(\.timestamp)]
+        )
+        descriptor.fetchLimit = 1
+        guard let sample = try? context.fetch(descriptor).first else { return nil }
+        let days = now.timeIntervalSince(sample.timestamp) / 86_400
+        guard days >= 2 else { return nil }
+        return DiskBaseline(used: sample.diskUsed, total: sample.diskTotal, days: Int(days.rounded()))
+    }
+
     // MARK: - Maintenance
 
     /// Applies the retention setting, condenses old samples, and enforces the storage cap.

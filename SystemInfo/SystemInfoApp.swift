@@ -24,6 +24,7 @@ struct SystemInfoApp: App {
     var body: some Scene {
         MenuBarExtra {
             ContentView(monitor: recorder.monitor)
+                .environment(recorder)
         } label: {
             MenuBarLabel(monitor: recorder.monitor)
         }

@@ -16,6 +16,8 @@ System & Power Monitor is a small Mac app that lives in your menu bar. It shows 
 
 **Click the menu bar item** to see all values with progress bars, a two-colored memory bar that shows how much of the used RAM belongs to the CPU (apps and system, blue) and how much to the GPU (turquoise), the menu bar settings, and the **Show History…** button.
 
+**Disk space:** the panel shows how much space is available. The bar tells used space apart from **purgeable** space, which macOS frees by itself when it's needed and which therefore counts as available. Below that you see how the usage changed in the last 30 days (as far as the history goes back), a warning when less than 10% is available, and a link to the storage settings of macOS.
+
 **Uptime:** the panel shows how long your Mac has been running since it was last started, including sleep. Hover over it to see when that was.
 
 **Top 5 programs:** the panel lists the five programs that use the most **CPU** or **GPU** right now. An app and its helper processes count as one program.
@@ -134,6 +136,7 @@ The files are written to the `dist/` folder. The script needs Python 3 and an in
 | File | Purpose |
 |---|---|
 | `SystemMonitor.swift` | Reads CPU, GPU, memory, disk and power from macOS |
+| `DiskUsageRow.swift` | The panel's disk section |
 | `TopPrograms.swift` | Finds the programs that use the most CPU and GPU |
 | `ProgramRecorder.swift`, `ProgramSample.swift` | Record which programs use the most CPU and GPU, in a separate database file |
 | `UptimeRecorder.swift` | Records when the Mac was started and how long it ran, in a separate database file |
