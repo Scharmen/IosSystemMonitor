@@ -8,7 +8,7 @@ Questions, problems or ideas? Here are answers to common questions and the way t
 
 If something doesn't work, these details help:
 
-- the version, shown at the top right of the panel, e.g. `1.0 (20261230.2145)`
+- the version, shown at the top right of the panel, e.g. `1.1 (20270101.2145)`
 - your Mac model and macOS version, from **Apple menu → About This Mac**
 - what you did, what you expected, and what happened instead
 
