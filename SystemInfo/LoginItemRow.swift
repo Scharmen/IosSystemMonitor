@@ -180,11 +180,15 @@ private struct LoginItemGuideView: View {
                 }
             }
             if let note = guide.note {
-                Text(note)
-                    .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
-                    // Selectable text is drawn a little taller than it is measured.
-                    .padding(.bottom, 3)
+                // One text per line: selectable text with a line break is drawn taller than it is measured,
+                // which cuts off the last line.
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(Array(note.split(separator: "\n").enumerated()), id: \.offset) { _, line in
+                        Text(line)
+                    }
+                }
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
             }
             HStack {
                 if guide.offersSettings {
