@@ -23,6 +23,7 @@ struct ContentView: View {
     @AppStorage(MenuBarSettingsKey.showGPU) private var showGPU = false
     @AppStorage(MenuBarSettingsKey.showMemory) private var showMemory = true
     @AppStorage(MenuBarSettingsKey.showDisk) private var showDisk = false
+    @AppStorage(MenuBarSettingsKey.showNetwork) private var showNetwork = false
     @AppStorage(MenuBarSettingsKey.showPower) private var showPower = true
 
     @AppStorage(TopProgramsMetric.storageKey) private var topProgramsMetric = TopProgramsMetric.cpu
@@ -47,10 +48,13 @@ struct ContentView: View {
             .lineLimit(1)
 
             HStack(alignment: .top, spacing: Self.columnSpacing) {
-                PanelCard(title: "Usage") { usage }
+                VStack(spacing: Self.columnSpacing) {
+                    PanelCard(title: "Usage", fillsHeight: false) { usage }
+                    PanelCard(title: "Power") { power }
+                }
 
                 VStack(spacing: Self.columnSpacing) {
-                    PanelCard(title: "Power", fillsHeight: false) { power }
+                    PanelCard(title: "Network", fillsHeight: false) { NetworkPanelSection(monitor: monitor) }
                     PanelCard(title: nil, fillsHeight: false) {
                         TopProgramsList(programs: topPrograms.programs(for: topProgramsMetric), metric: $topProgramsMetric)
                             // Only measured while the panel is open.
@@ -158,6 +162,7 @@ struct ContentView: View {
                 .disabled(monitor.gpuUsage == nil)
             Toggle("RAM", isOn: $showMemory)
             Toggle("Disk", isOn: $showDisk)
+            Toggle("Network", isOn: $showNetwork)
             Toggle("Power", isOn: $showPower)
                 .disabled(monitor.powerWatts == nil)
         }

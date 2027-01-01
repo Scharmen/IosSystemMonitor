@@ -176,7 +176,7 @@ final class HistoryRecorder {
     }
 
     private func handleDidWake() {
-        monitor.resetCPUBaseline()
+        monitor.resetBaselines()
         programs.isPaused = isPausedForLowDiskSpace
         guard let sleepStart else { return }
         self.sleepStart = nil
@@ -269,6 +269,7 @@ final class HistoryRecorder {
         let powerValues = pending.compactMap(\.powerWatts)
         let gpuValues = pending.compactMap(\.gpuUsage)
         let gpuMemoryValues = pending.compactMap(\.gpuMemoryUsed)
+        let networkReadings = pending.compactMap(\.network)
 
         context.insert(MetricSample(
             timestamp: pendingInterval,
@@ -286,7 +287,13 @@ final class HistoryRecorder {
             gpuUsage: gpuValues.isEmpty ? nil : gpuValues.reduce(0, +) / Double(gpuValues.count),
             gpuMin: gpuValues.min(),
             gpuMax: gpuValues.max(),
-            gpuMemoryUsed: gpuMemoryValues.isEmpty ? nil : gpuMemoryValues.reduce(0, +) / Int64(gpuMemoryValues.count)
+            gpuMemoryUsed: gpuMemoryValues.isEmpty ? nil : gpuMemoryValues.reduce(0, +) / Int64(gpuMemoryValues.count),
+            networkReceived: networkReadings.isEmpty ? nil : networkReadings.reduce(0) { $0 + $1.received },
+            networkSent: networkReadings.isEmpty ? nil : networkReadings.reduce(0) { $0 + $1.sent },
+            networkSeconds: networkReadings.isEmpty ? nil : networkReadings.reduce(0) { $0 + $1.seconds },
+            downloadMax: networkReadings.map(\.downloadRate).max(),
+            uploadMax: networkReadings.map(\.uploadRate).max(),
+            thermalState: pending.map(\.thermalState.rawValue).max()
         ))
         try? context.save()
         refreshStorageInfo()
@@ -316,6 +323,28 @@ final class HistoryRecorder {
             wattHours = (wattHours ?? 0) + watts * secondsToday / 3600
         }
         return wattHours
+    }
+
+    // MARK: - Network today
+
+    struct NetworkTotal {
+        var received: Int64 = 0
+        var sent: Int64 = 0
+    }
+
+    /// The data received and sent since midnight, or `nil` if nothing was recorded.
+    func networkToday(now: Date = .now) -> NetworkTotal? {
+        let midnight = Calendar.current.startOfDay(for: now)
+        let samples = (try? context.fetch(FetchDescriptor<MetricSample>(predicate: #Predicate { $0.timestamp >= midnight }))) ?? []
+        var total: NetworkTotal?
+        for sample in samples {
+            guard let received = sample.networkReceived, let sent = sample.networkSent else { continue }
+            var sum = total ?? NetworkTotal()
+            sum.received += received
+            sum.sent += sent
+            total = sum
+        }
+        return total
     }
 
     // MARK: - Disk change

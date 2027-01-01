@@ -11,7 +11,7 @@ struct HistoryView: View {
     static let windowID = "history"
 
     enum Page: String, CaseIterable, Identifiable {
-        case overview, programs, energy, sleep, uptime
+        case overview, programs, network, energy, sleep, uptime
 
         var id: Self { self }
 
@@ -19,6 +19,7 @@ struct HistoryView: View {
             switch self {
             case .overview: "Overview"
             case .programs: "Programs"
+            case .network: "Network"
             case .energy: "Energy"
             case .sleep: "Sleep"
             case .uptime: "Uptime"
@@ -29,9 +30,21 @@ struct HistoryView: View {
             switch self {
             case .overview: "chart.xyaxis.line"
             case .programs: "square.stack.3d.up"
+            case .network: "network"
             case .energy: "powerplug"
             case .sleep: "moon.zzz"
             case .uptime: "power"
+            }
+        }
+
+        var color: Color {
+            switch self {
+            case .overview: .blue
+            case .programs: .gpu
+            case .network: .green
+            case .energy: .orange
+            case .sleep: .indigo
+            case .uptime: .teal
             }
         }
     }
@@ -58,13 +71,23 @@ struct HistoryView: View {
 
         NavigationSplitView {
             List(Page.allCases, selection: $page) { page in
-                Label(page.title, systemImage: page.systemImage)
+                Label {
+                    Text(page.title)
+                } icon: {
+                    // A colored tile like in System Settings, so the pages are easy to tell apart.
+                    Image(systemName: page.systemImage)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 20, height: 20)
+                        .background(page.color.gradient, in: .rect(cornerRadius: 5))
+                }
             }
             .navigationSplitViewColumnWidth(min: 150, ideal: 170, max: 220)
         } detail: {
             switch page ?? .overview {
             case .overview: OverviewPage(store: store, hideGaps: hideGaps)
             case .programs: ProgramsPage(store: store)
+            case .network: NetworkPage(store: store, hideGaps: hideGaps)
             case .energy: EnergyPage(store: store)
             case .sleep: SleepPage(store: store)
             case .uptime: UptimePage(store: store)

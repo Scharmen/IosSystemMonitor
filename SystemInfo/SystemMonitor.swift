@@ -20,7 +20,7 @@ struct MemoryBreakdown: Equatable {
     let swap: Int64?
 }
 
-/// Periodically samples CPU, GPU, memory, disk, and power usage from the system.
+/// Periodically samples CPU, GPU, memory, disk, network, and power usage from the system.
 @Observable
 @MainActor
 final class SystemMonitor {
@@ -45,6 +45,10 @@ final class SystemMonitor {
     private(set) var diskTotal: Int64 = 0
     /// Total system power draw in watts, or `nil` if the Mac doesn't report it (e.g. desktops without a battery).
     private(set) var powerWatts: Double?
+    /// The network traffic of the last minutes, oldest first. Empty until it can be measured.
+    private(set) var recentNetwork: [NetworkReading] = []
+    /// Three minutes at one reading every two seconds.
+    static let recentNetworkCapacity = 90
     /// Whether the Mac has to slow down because of heat.
     private(set) var thermalState = ProcessInfo.ThermalState.nominal
     /// When the Mac was started, or `nil` if macOS doesn't report it.
@@ -62,6 +66,9 @@ final class SystemMonitor {
         let diskUsed: Int64
         let diskTotal: Int64
         let powerWatts: Double?
+        /// The traffic since the previous snapshot.
+        let network: NetworkReading?
+        let thermalState: ProcessInfo.ThermalState
     }
 
     /// Called after each update once CPU usage can be measured (i.e. from the second sample on).
@@ -69,6 +76,7 @@ final class SystemMonitor {
 
     private let host = mach_host_self()
     private let pageSize = Int64(getpagesize())
+    @ObservationIgnored private var networkReader = NetworkReader()
     @ObservationIgnored private var coreReader = CoreUsageReader()
     private var previousTicks: (busy: UInt64, total: UInt64)?
     private var updateTask: Task<Void, Never>?
@@ -93,6 +101,10 @@ final class SystemMonitor {
         updatePower()
         thermalState = ProcessInfo.processInfo.thermalState
         updateUptime()
+        let network = networkReader.read()
+        if let network {
+            recentNetwork = (recentNetwork + [network]).suffix(Self.recentNetworkCapacity)
+        }
 
         guard hasCPUBaseline else { return }
         onUpdate?(Snapshot(
@@ -103,7 +115,9 @@ final class SystemMonitor {
             memoryTotal: memoryTotal,
             diskUsed: diskUsed,
             diskTotal: diskTotal,
-            powerWatts: powerWatts
+            powerWatts: powerWatts,
+            network: network,
+            thermalState: thermalState
         ))
     }
 
@@ -226,10 +240,11 @@ final class SystemMonitor {
         let sampleCount: Double
     }
 
-    /// Discards the CPU baseline, e.g. after sleep, so the next value isn't averaged across the sleep.
-    func resetCPUBaseline() {
+    /// Discards the last CPU and network counters, e.g. after sleep, so the next values don't include the sleep.
+    func resetBaselines() {
         previousTicks = nil
         coreReader.reset()
+        networkReader.reset()
     }
 
     func readPowerTelemetry() -> PowerTelemetry? {

@@ -70,6 +70,7 @@ nonisolated enum HistoryLoader {
         snapshot.diskTotal = samples.last?.diskTotal
 
         addEnergy(to: &snapshot, samples: samples)
+        addNetwork(to: &snapshot, samples: samples)
         snapshot.programs = programs(in: domain, container: programContainer)
         snapshot.uptimePeriods = uptimePeriods(in: domain, now: now, container: uptimeContainer)
         return snapshot
@@ -143,6 +144,8 @@ nonisolated enum HistoryLoader {
             var gpuWeight = 0.0, gpu = 0.0
             var gpuMin = Double.infinity, gpuMax = -Double.infinity
             var gpuMemoryWeight = 0.0, gpuMemory = 0.0
+            var networkSeconds = 0.0, received = 0.0, sent = 0.0
+            var downloadMax = 0.0, uploadMax = 0.0
             for sample in group {
                 let seconds = max(sample.coveredSeconds, 1)
                 weight += seconds
@@ -169,6 +172,13 @@ nonisolated enum HistoryLoader {
                     gpuMemoryWeight += gpuSeconds
                     gpuMemory += Double(bytes) * gpuSeconds
                 }
+                if let seconds = sample.networkSeconds, seconds > 0 {
+                    networkSeconds += seconds
+                    received += Double(sample.networkReceived ?? 0)
+                    sent += Double(sample.networkSent ?? 0)
+                    downloadMax = max(downloadMax, sample.downloadMax ?? 0)
+                    uploadMax = max(uploadMax, sample.uploadMax ?? 0)
+                }
             }
 
             var point = HistoryPoint(
@@ -187,7 +197,12 @@ nonisolated enum HistoryLoader {
                 diskTotal: group.map(\.diskTotal).max() ?? 0,
                 powerWatts: powerWeight > 0 ? power / powerWeight : nil,
                 powerMin: powerWeight > 0 ? powerMin : nil,
-                powerMax: powerWeight > 0 ? powerMax : nil
+                powerMax: powerWeight > 0 ? powerMax : nil,
+                downloadRate: networkSeconds > 0 ? received / networkSeconds : nil,
+                downloadMax: networkSeconds > 0 ? downloadMax : nil,
+                uploadRate: networkSeconds > 0 ? sent / networkSeconds : nil,
+                uploadMax: networkSeconds > 0 ? uploadMax : nil,
+                thermalState: group.compactMap(\.thermalState).max()
             )
             let resolution = group.map(\.resolution).max() ?? 60
 
@@ -229,23 +244,49 @@ nonisolated enum HistoryLoader {
         add(.memory, value: { Double($0.memoryUsed) }, low: { _ in nil }, high: { _ in nil })
         add(.power, seconds: { $0.powerCoveredSeconds }, value: { $0.powerWatts }, low: { $0.powerMin }, high: { $0.powerMax })
         add(.disk, value: { Double($0.diskUsed) }, low: { _ in nil }, high: { _ in nil })
+        add(.download, seconds: { $0.networkSeconds ?? 0 }, value: { $0.downloadRate }, low: { _ in nil }, high: { $0.downloadMax })
+        add(.upload, seconds: { $0.networkSeconds ?? 0 }, value: { $0.uploadRate }, low: { _ in nil }, high: { $0.uploadMax })
+        add(.thermal, value: { $0.thermalState.map(Double.init) }, low: { _ in nil }, high: { _ in nil })
         return result
     }
 
-    // MARK: - Energy
+    // MARK: - Network
 
-    /// Sums power into energy: each sample's watts times the seconds power was measured, split into the
-    /// bars of the energy chart by the sample's time slot. Sleeps are clipped to the visible time span.
-    private static func addEnergy(to snapshot: inout HistorySnapshot, samples: [MetricSample]) {
-        let domain = snapshot.domain
-        let granularity = EnergyGranularity.forSpan(domain.upperBound.timeIntervalSince(domain.lowerBound))
-        let calendar = Calendar.current
-        var summary = EnergySummary()
-        var bars: [Date: EnergyBar] = [:]
-        var cached: DateInterval?
+    /// Adds up the data of all samples and divides it into the bars of the network chart.
+    private static func addNetwork(to snapshot: inout HistorySnapshot, samples: [MetricSample]) {
+        var splitter = BarSplitter(granularity: snapshot.energyGranularity)
+        var summary: NetworkSummary?
+        var bars: [Date: NetworkBar] = [:]
 
-        /// Spreads `wattHours` over the bars that `start..<end` overlaps, by time.
-        func distribute(from start: Date, to end: Date, wattHours: Double, asleep: Bool) {
+        for sample in samples {
+            guard let received = sample.networkReceived, let sent = sample.networkSent else { continue }
+            var total = summary ?? NetworkSummary()
+            total.received += received
+            total.sent += sent
+            summary = total
+            splitter.split(from: sample.timestamp, to: sample.timestamp.addingTimeInterval(Double(sample.resolution))) { interval, share in
+                bars[interval.start, default: NetworkBar(interval: interval)].received += Double(received) * share
+                bars[interval.start, default: NetworkBar(interval: interval)].sent += Double(sent) * share
+            }
+        }
+
+        snapshot.network = summary
+        snapshot.networkBars = bars.values.sorted { $0.interval.start < $1.interval.start }
+    }
+
+    /// Divides time spans among the bars of a bar chart.
+    private struct BarSplitter {
+        let granularity: EnergyGranularity
+        private let calendar = Calendar.current
+        /// Neighbouring samples mostly fall into the same bar.
+        private var cached: DateInterval?
+
+        init(granularity: EnergyGranularity) {
+            self.granularity = granularity
+        }
+
+        /// Calls `body` with each bar that `start..<end` overlaps, and the share of the time span inside it.
+        mutating func split(from start: Date, to end: Date, body: (DateInterval, Double) -> Void) {
             let total = end.timeIntervalSince(start)
             guard total > 0 else { return }
             var cursor = start
@@ -259,15 +300,33 @@ nonisolated enum HistoryLoader {
                 }
                 // Guard against a zero-length interval, which would never advance.
                 let sliceEnd = min(max(interval.end, cursor.addingTimeInterval(1)), end)
-                let share = wattHours * sliceEnd.timeIntervalSince(cursor) / total
+                body(interval, sliceEnd.timeIntervalSince(cursor) / total)
+                cursor = sliceEnd
+            }
+        }
+    }
+
+    // MARK: - Energy
+
+    /// Sums power into energy: each sample's watts times the seconds power was measured, split into the
+    /// bars of the energy chart by the sample's time slot. Sleeps are clipped to the visible time span.
+    private static func addEnergy(to snapshot: inout HistorySnapshot, samples: [MetricSample]) {
+        let domain = snapshot.domain
+        let granularity = EnergyGranularity.forSpan(domain.upperBound.timeIntervalSince(domain.lowerBound))
+        var splitter = BarSplitter(granularity: granularity)
+        var summary = EnergySummary()
+        var bars: [Date: EnergyBar] = [:]
+
+        /// Spreads `wattHours` over the bars that `start..<end` overlaps, by time.
+        func distribute(from start: Date, to end: Date, wattHours: Double, asleep: Bool) {
+            splitter.split(from: start, to: end) { interval, share in
                 var bar = bars[interval.start] ?? EnergyBar(interval: interval)
                 if asleep {
-                    bar.asleepWattHours += share
+                    bar.asleepWattHours += wattHours * share
                 } else {
-                    bar.awakeWattHours += share
+                    bar.awakeWattHours += wattHours * share
                 }
                 bars[interval.start] = bar
-                cursor = sliceEnd
             }
         }
 

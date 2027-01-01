@@ -1,12 +1,13 @@
 # Privacy Policy for System & Power Monitor
 
-Last updated: December 31, 2026
+Last updated: January 1, 2027
 
 **System & Power Monitor doesn't collect any data about you.** Everything it records stays on your Mac. The app makes no network connections, needs no account, and contains no advertising, analytics or third-party code. Nobody else, including the developer, receives any data from the app.
 
 ## What the app stores on your Mac
 
-- **Measurements:** CPU, GPU, memory, disk and power values, and when your Mac was asleep
+- **Measurements:** CPU, GPU, memory, disk and power values, whether your Mac was slowed down by heat, and when it was asleep
+- **Network:** how much data your Mac received and sent, and how fast. The app can't see what was transferred or with whom
 - **Programs:** the names or locations of the programs that used the CPU or GPU, and how much they used
 - **Uptime:** when your Mac was started and how long it ran
 - **Your settings**, such as the electricity price and what's shown in the menu bar

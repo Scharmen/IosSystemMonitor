@@ -14,6 +14,7 @@ struct MenuBarLabel: View {
     @AppStorage(MenuBarSettingsKey.showMemory) private var showMemory = true
     @AppStorage(MenuBarSettingsKey.memoryStyle) private var memoryStyle = MemoryDisplayStyle.percentage
     @AppStorage(MenuBarSettingsKey.showDisk) private var showDisk = false
+    @AppStorage(MenuBarSettingsKey.showNetwork) private var showNetwork = false
     @AppStorage(MenuBarSettingsKey.showPower) private var showPower = true
     @AppStorage(MenuBarSettingsKey.compact) private var compact = false
 
@@ -56,6 +57,9 @@ struct MenuBarLabel: View {
         if showDisk {
             let fraction = monitor.diskTotal > 0 ? Double(monitor.diskUsed) / Double(monitor.diskTotal) : 0
             segments.append(MenuBarSegment(symbol: "internaldrive", label: "SSD", text: fraction.formatted(.percent.precision(.fractionLength(0)))))
+        }
+        if showNetwork, let network = monitor.recentNetwork.last {
+            segments.append(MenuBarSegment(symbol: "network", label: "NET", text: "↓ \(formattedSpeed(network.downloadRate)) ↑ \(formattedSpeed(network.uploadRate))"))
         }
         if showPower, let watts = monitor.powerWatts {
             segments.append(MenuBarSegment(symbol: "bolt.fill", label: "PWR", text: formattedPower(watts)))
