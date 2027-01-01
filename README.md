@@ -11,12 +11,20 @@ System & Power Monitor is a small Mac app that lives in your menu bar. It shows 
 
 **In the menu bar**
 - Live values, updated every 2 seconds: ⚙️ CPU · 🎮 GPU · 🧠 RAM · 💽 Disk · ⚡ Power (watts)
-- You choose what's shown: tick the values you want in the panel
+- You choose what's shown: switch the values on or off at the bottom of the panel
 - RAM can be shown as **percentage**, **used**, **used / total** or **available**
 
-**Click the menu bar item** to see all values with progress bars, a two-colored memory bar that shows how much of the used RAM belongs to the CPU (apps and system, blue) and how much to the GPU (turquoise), the menu bar settings, and the **Show History…** button.
+**Click the menu bar item** to see all values in two columns with progress bars, a two-colored memory bar that shows how much of the used RAM belongs to the CPU (apps and system, blue) and how much to the GPU (turquoise), the menu bar settings, and the **Show History…** button.
 
 **Disk space:** the panel shows how much space is available. The bar tells used space apart from **purgeable** space, which macOS frees by itself when it's needed and which therefore counts as available. Below that you see how the usage changed in the last 30 days (as far as the history goes back), a warning when less than 10% is available, and a link to the storage settings of macOS.
+
+**CPU cores:** a small bar for each core shows how busy it is, with fast and efficient cores apart. Hover over a bar to see its value.
+
+**Memory in detail:** below the memory bar you see what the RAM is used for: apps, system and compressed memory (together the used memory), files cached in otherwise free memory, and swap, which is memory moved to the disk.
+
+**Energy today:** what your Mac used since midnight, with the cost if you set an electricity price.
+
+**Thermal state:** normal, slightly elevated, high or critical. It tells you whether your Mac has to slow down because of heat. macOS doesn't offer apps the temperature itself or the fan speed.
 
 **Uptime:** the panel shows how long your Mac has been running since it was last started, including sleep. Hover over it to see when that was.
 
@@ -80,8 +88,8 @@ The **?** next to it explains how it works. If macOS refuses (*"Operation not pe
 | What you want | How |
 |---|---|
 | See all values | Click the System & Power Monitor item in the menu bar |
-| Change what's in the menu bar | Tick or untick **CPU / GPU / RAM / Disk / Power** in the panel |
-| Change how RAM is shown | Use the drop-down next to **RAM** |
+| Change what's in the menu bar | Click **CPU / GPU / RAM / Disk / Power** at the bottom of the panel |
+| Change how RAM is shown, or make the menu bar compact | **Settings… → Menu Bar** |
 | Open the history | **Show History…** in the panel |
 | Look at a short time span in detail | Drag across any chart in the history; **Zoom Out** in the toolbar goes back |
 | Look at an earlier time | The arrows in the history toolbar, or swipe sideways over a chart |
@@ -136,6 +144,7 @@ The files are written to the `dist/` folder. The script needs Python 3 and an in
 | File | Purpose |
 |---|---|
 | `SystemMonitor.swift` | Reads CPU, GPU, memory, disk and power from macOS |
+| `CoreUsage.swift` | Measures each CPU core and draws the core bars |
 | `DiskUsageRow.swift` | The panel's disk section |
 | `TopPrograms.swift` | Finds the programs that use the most CPU and GPU |
 | `ProgramRecorder.swift`, `ProgramSample.swift` | Record which programs use the most CPU and GPU, in a separate database file |
@@ -150,7 +159,7 @@ The files are written to the `dist/` folder. The script needs Python 3 and an in
 | `History/MetricChart.swift` | One chart with tooltip, zoom selection and min–max band |
 | `History/MouseTrackingView.swift` | Mouse position and dragging over a chart |
 | `History/GapTimeline.swift` | The squeezed time axis for "Hide gaps" |
-| `SettingsView.swift` | The Settings window: electricity price and history storage |
+| `SettingsView.swift` | The Settings window: menu bar look, electricity price and history storage |
 | `AppWindows.swift` | Brings the History and Settings windows to the front |
 | `DemoData.swift` | Debug builds only: generated history for trying things out and for screenshots |
 | `MenuBarLabel.swift` | What's drawn in the menu bar |

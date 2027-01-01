@@ -11,10 +11,12 @@ enum SettingsKey {
     static let hideGaps = "historyHideGaps"
 }
 
-/// The app's Settings window: electricity price and how much history is kept.
+/// The app's Settings window: how the menu bar looks, electricity price and how much history is kept.
 struct SettingsView: View {
     @Environment(HistoryRecorder.self) private var recorder
 
+    @AppStorage(MenuBarSettingsKey.memoryStyle) private var memoryStyle = MemoryDisplayStyle.percentage
+    @AppStorage(MenuBarSettingsKey.compact) private var compact = false
     @AppStorage(SettingsKey.pricePerKWh) private var pricePerKWh = 0.0
     @AppStorage(HistoryRetention.storageKey) private var retention = HistoryRetention.month
     @AppStorage(HistoryRetention.yearsStorageKey) private var retentionYears = HistoryRetention.defaultYears
@@ -31,6 +33,19 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            Section {
+                Picker("Show RAM as", selection: $memoryStyle) {
+                    ForEach(MemoryDisplayStyle.allCases) { style in
+                        Text(style.title).tag(style)
+                    }
+                }
+                Toggle("Compact menu bar", isOn: $compact)
+            } header: {
+                Text("Menu Bar")
+            } footer: {
+                Text("Choose which values appear in the menu bar at the bottom of the panel.")
+            }
+
             Section {
                 LabeledContent("Electricity price per kWh") {
                     HStack(spacing: 4) {
